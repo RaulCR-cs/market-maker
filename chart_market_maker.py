@@ -2,6 +2,7 @@
 
   python experiment.py            # writes out/strategies.json
   python widen_experiment.py      # writes out/widen.json
+  python burst_experiment.py      # writes out/bursts.json
   python chart_market_maker.py    # writes the PNGs into docs/
 
 The charts are plain SVG built from the numbers; Playwright (pip install playwright,
@@ -134,6 +135,48 @@ def widen_svg(data, t):
     return wrap(t, out, bottom + 46)
 
 
+# ---------- bursts: does tripling the spread after a jump help, steady vs calm-and-wild ----------
+
+def bursts_svg(data, t):
+    m = data["markets"]
+    xmin, xmax = 0.3, 1.8
+    LAB = 150
+    x = lambda v: LAB + (v - xmin) / (xmax - xmin) * (RIGHT - 30 - LAB)
+    pr = lambda r: r["mean"] / r["std"]
+    out = header(t, "Widening the spread when markets get wild",
+                 ["Profit divided by risk, 200 days each, before and after tripling",
+                  "the spread for 20 steps after a price jump over 0.5."])
+    ly = 80
+    out += [f'<circle cx="{LEFT + 5}" cy="{ly - 4}" r="4.5" fill="{t["muted"]}"/>',
+            text(LEFT + 14, ly, "Never widen", t),
+            f'<circle cx="{LEFT + 105}" cy="{ly - 4}" r="4.5" fill="{t["series"]}"/>',
+            text(LEFT + 114, ly, "Triple after a jump", t)]
+    y = 106
+    top = y
+    rows = []
+    for base in ("0.4", "0.6", "1.0"):
+        rows.append(text(LEFT, y + 4, f"Base spread {base}", t, size=12, color="ink", weight=600, halo=True))
+        y += 20
+        for market, label in (("steady", "Steady market"), ("bursts", "Calm and wild")):
+            a, b = pr(m[market][f"{base} plain"]), pr(m[market][f"{base} x3 after >0.5"])
+            rows.append(text(LAB - 10, y + 4, label, t, size=11, color="ink", anchor="end"))
+            rows.append(f'<line x1="{x(a):.2f}" x2="{x(b):.2f}" y1="{y}" y2="{y}" stroke="{t["base"]}" stroke-width="2"/>')
+            rows.append(f'<circle cx="{x(a):.2f}" cy="{y}" r="4.5" fill="{t["muted"]}" stroke="{t["surface"]}" stroke-width="2"/>')
+            rows.append(f'<circle cx="{x(b):.2f}" cy="{y}" r="4.5" fill="{t["series"]}" stroke="{t["surface"]}" stroke-width="2"/>')
+            lx, anchor = (x(b) + 9, None) if b >= a else (x(b) - 9, "end")
+            rows.append(text(lx, y + 4, f"{b:.2f}", t, size=11, color="ink", weight=600, anchor=anchor))
+            y += 22
+        y += 10
+    bottom = y - 14
+    for v in (0.5, 1.0, 1.5):
+        out.append(f'<line x1="{x(v):.2f}" x2="{x(v):.2f}" y1="{top + 10}" y2="{bottom}" stroke="{t["grid"]}"/>')
+        out.append(text(x(v), bottom + 16, f"{v:.1f}", t, size=11, anchor="middle"))
+    out += rows
+    out.append(text(LEFT, bottom + 36, "Higher is better. Both markets have the same average volatility.", t, size=11))
+    out.append(text(LEFT, bottom + 51, "Wild stretches move 4x as much per step and fill about 20% of the day.", t, size=11))
+    return wrap(t, out, bottom + 62)
+
+
 def render(svgs):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
@@ -150,11 +193,13 @@ def main():
     docs = pathlib.Path("docs"); docs.mkdir(exist_ok=True)
     strat = json.loads(pathlib.Path("out/strategies.json").read_text())
     widen = json.loads(pathlib.Path("out/widen.json").read_text())
+    bursts = json.loads(pathlib.Path("out/bursts.json").read_text())
     svgs = {}
     for mode, t in THEMES.items():
         sfx = "" if mode == "light" else "-dark"
         svgs[f"docs/strategies{sfx}.png"] = strategies_svg(strat, t)
         svgs[f"docs/widen{sfx}.png"] = widen_svg(widen, t)
+        svgs[f"docs/bursts{sfx}.png"] = bursts_svg(bursts, t)
     render(svgs)
 
 

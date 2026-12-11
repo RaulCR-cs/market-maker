@@ -12,15 +12,24 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, sensitivity=0.5,
-        widen=1.0, big_move=0.3, cooldown=20):
+        widen=1.0, big_move=0.3, cooldown=20, bursts=False):
     """widen > 1: after our price estimate jumps by more than big_move in one step,
     multiply the spread by widen for the next cooldown steps (the bot can't see the true price,
-    only its own estimate, so a jump usually means an informed trader just hit us)."""
+    only its own estimate, so a jump usually means an informed trader just hit us).
+
+    bursts=True: the price has calm stretches (step size 0.1) and wild ones (0.4). A wild stretch
+    starts with chance 1/200 each step and ends with chance 1/50, so it lasts 50 steps on average
+    and covers about 20% of the day. The average variance per step matches the steady 0.2 market."""
     rng = np.random.default_rng(seed)
-    true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0
+    true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0; wild = False
     pnl, invs = [], []
     for _ in range(steps):
-        true += rng.normal(0, vol)                       # market moves
+        if bursts:
+            wild = (rng.random() >= 1 / 50) if wild else (rng.random() < 1 / 200)
+            step_vol = 0.4 if wild else 0.1
+        else:
+            step_vol = vol
+        true += rng.normal(0, step_vol)                  # market moves
         prev_est = est
         cur = spread * widen if wide_left > 0 else spread
         wide_left = max(wide_left - 1, 0)
