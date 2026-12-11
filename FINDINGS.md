@@ -40,3 +40,25 @@ Same-day comparison (each widening run vs the plain run on the same seed):
 What it shows: widening after a move only helped when the base spread was already too tight. It patches a bad setting. The plain 0.6 spread (49.0) still beat every widening variant, and widening also scares off the noise traders who pay the spread.
 
 Caveat: in this sim the price never has calm and wild periods. It moves the same amount every step, and widening should matter more in a market with real volatility bursts, so that's the next test.
+
+## Calm and wild stretches (Dec 11, 2026)
+
+The price now switches between calm stretches (step size 0.1) and wild ones (0.4). A wild stretch starts with chance 1/200 each step and ends with chance 1/50, so it lasts about 50 steps and covers 20% of the day. The average variance per step matches the steady market (0.0401 vs 0.04 over 400,000 steps), so the two markets are equally risky on average. Script: `burst_experiment.py`, chart: `docs/bursts.png`. Same 200 days and skew 0.05, and each widening run is compared with the plain run on the same seed.
+
+| Base spread | Market | Plain: avg profit (profit/risk), losing days | Triple after a jump > 0.5 | Same-day difference (se) |
+|---|---|---|---|---|
+| 0.4 | steady | 28.3 (0.70), 20.0% | 30.3 (0.70), 23.0% | +2.0 (2.1) |
+| 0.4 | calm and wild | 37.1 (0.85), 15.5% | 42.5 (1.12), 13.5% | +5.4 (2.8) |
+| 0.6 | steady | 49.0 (1.30), 9.0% | 44.7 (1.16), 10.5% | -4.3 (2.0) |
+| 0.6 | calm and wild | 54.1 (1.17), 10.0% | 50.6 (1.12), 10.5% | -3.5 (3.7) |
+| 1.0 | steady | 45.5 (1.35), 7.0% | 40.5 (1.27), 10.0% | -5.0 (1.8) |
+| 1.0 | calm and wild | 48.8 (1.40), 11.0% | 48.4 (1.64), 5.5% | -0.4 (2.4) |
+
+What it shows:
+1. At the 1.0 spread with wild stretches, tripling kept profit about the same (-0.4 a day, se 2.4) and cut risk: std went from 34.8 to 29.6 and losing days from 22 to 11 out of 200. Its profit/risk of 1.64 is the best score in either market.
+2. The same rule cost 5.0 a day at the 1.0 spread in the steady market, so whether widening pays depends on how the price moves.
+3. At the tight 0.4 spread every widening rule helped by about 5 to 8 a day (x2 after > 0.3: +8.4, se 3.5).
+4. At 0.6 widening cost a little in both markets, within noise.
+
+Caveat: 22 vs 11 losing days is a small count, so the risk drop needs a bigger run to confirm. The bot also can't tell a wild stretch from one big informed trade, since all it sees is its own estimate jumping.
+
