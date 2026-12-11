@@ -19,11 +19,11 @@ What it shows:
 
 Caveat: these are toy numbers from a made-up market. The lesson (the trade-off) is real; the exact values aren't.
 
-Chart: `out/strategies.png`.
+Chart: `docs/strategies.png`.
 
 ## Widening the spread after a big move (Dec 11, 2026)
 
-Idea: when our price estimate jumps a lot in one step (usually because the informed trader just hit us), double or triple the spread for the next 20 steps. Same 200 days, skew 0.05. Script: `widen_experiment.py`, chart: `out/widen.png`.
+Idea: when our price estimate jumps a lot in one step (usually because the informed trader just hit us), double or triple the spread for the next 20 steps. Same 200 days, skew 0.05. Script: `widen_experiment.py`, chart: `docs/widen.png`.
 
 | Base spread | Plain: avg profit (profit/risk) | Best widening variant | Its avg profit (profit/risk) |
 |---|---|---|---|
