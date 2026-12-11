@@ -12,14 +12,14 @@ Setup: 200 simulated days per strategy, 2,000 steps each. Fake traders show up l
 | 1.5 | yes | 28.0 | 28.2 | 0.99 | 13.5% | 7.0 |
 
 What it shows:
-1. Leaning your quotes against your inventory (skew) cut risk about 5x (std 202 to 43). Without it, one bad run lost over 1,000.
-2. Too tight a spread loses: the informed trader picks you off and you don't earn enough from everyone else.
+1. Leaning quotes against inventory (skew) cut risk about 5x (std 202 to 43). Without it, one bad run lost over 1,000.
+2. Too tight a spread loses. The informed trader picks off the quotes, and trades with everyone else don't earn enough to cover it.
 3. Too wide also loses: traders stop showing up.
 4. The sweet spot here was a spread of 0.6 to 1.0.
 
 Caveat: these are toy numbers from a made-up market. The lesson (the trade-off) is real; the exact values aren't.
 
-Chart: `out/strategies.png`. Post idea (week 8): "Tight spreads felt smart. They lost money 43% of the time."
+Chart: `out/strategies.png`.
 
 ## Widening the spread after a big move (Dec 11, 2026)
 
@@ -37,6 +37,6 @@ Same-day comparison (each widening run vs the plain run on the same seed):
 - 1.0, x2 after > 0.5: -1.5 (se 1.8). No difference. Risk dropped a little (std 33.6 to 30.9).
 - Triggering too often (jump > 0.3 fires about 63 times a day) or widening x3 made the good spreads worse: 1.0 x3 after > 0.3 fell to 25.3 profit and 19.5% losing days.
 
-What it shows: widening after a move only helped when the base spread was already too tight. It patches a bad setting; it doesn't beat picking the right spread. The plain 0.6 spread (49.0) still beat every widening variant. Widening also scares off the noise traders who pay you.
+What it shows: widening after a move only helped when the base spread was already too tight. It patches a bad setting. The plain 0.6 spread (49.0) still beat every widening variant, and widening also scares off the noise traders who pay the spread.
 
-Caveat: in this sim the price never has calm and wild periods, it moves the same amount every step. Widening should matter more in a market with real volatility bursts. That's the next test.
+Caveat: in this sim the price never has calm and wild periods. It moves the same amount every step, and widening should matter more in a market with real volatility bursts, so that's the next test.
