@@ -1,5 +1,5 @@
 """Run each strategy over 200 random seeds: average profit, risk and Sharpe.
-One lucky run proves nothing; this is how a quant would actually compare strategies.
+One run can be lucky, so each strategy gets 200 and the table compares the averages.
 
   python experiment.py      # prints a table, saves out/strategies.png
 """
