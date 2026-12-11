@@ -1,5 +1,9 @@
 # Mini market maker
 
+![Banner](assets/banner.png)
+
+Side note: I made the banner above in Blender, from this project's own numbers. No AI images.
+
 A small simulation of what market makers like Optiver and IMC do: quote a buy price and a sell price, earn the spread, and avoid getting stuck holding too much.
 
 ```
