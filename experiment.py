@@ -23,6 +23,10 @@ for name, (spread, skew) in STRATS.items():
           f"losing runs {np.mean(f < 0):5.1%} | avg max inventory {np.mean(maxinv):5.1f}")
 
 os.makedirs("out", exist_ok=True)
+# every run's final profit, for chart_market_maker.py (draws docs/strategies.png)
+import json
+with open("out/strategies.json", "w") as fh:
+    json.dump({"days": len(SEEDS), "steps": 2000, "results": {k: [round(float(x), 2) for x in v] for k, v in results.items()}}, fh)
 plt.figure(figsize=(8, 4.5))
 plt.boxplot(list(results.values()))
 plt.xticks(range(1, len(results) + 1), list(results.keys()))

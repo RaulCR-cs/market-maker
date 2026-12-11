@@ -32,6 +32,10 @@ for label, base, widen, thr in CONFIGS:
 
 # chart: profit/risk for each base spread, plain vs the widen variants
 os.makedirs("out", exist_ok=True)
+# mean and std of final profit per strategy, for chart_market_maker.py (draws docs/widen.png)
+import json
+with open("out/widen.json", "w") as fh:
+    json.dump({"days": len(SEEDS), "results": {k: {"mean": float(v.mean()), "std": float(v.std())} for k, v in results.items()}}, fh)
 fig, ax = plt.subplots(figsize=(9, 4.5))
 bases = (0.4, 0.6, 1.0)
 variants = [("plain", 1.0, 0.5), ("x2 after >0.5", 2.0, 0.5), ("x3 after >0.5", 3.0, 0.5),
