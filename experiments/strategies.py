@@ -1,7 +1,7 @@
 """Run each strategy over 200 random seeds: average profit, risk and Sharpe.
 One run can be lucky, so each strategy gets 200 and the table compares the averages.
 
-  python experiment.py      # prints a table, saves out/strategies.png
+  python -m experiments.strategies      # prints a table, saves out/strategies.png
 """
 import os
 import numpy as np
@@ -23,7 +23,7 @@ for name, (spread, skew) in STRATS.items():
           f"losing runs {np.mean(f < 0):5.1%} | avg max inventory {np.mean(maxinv):5.1f}")
 
 os.makedirs("out", exist_ok=True)
-# every run's final profit, for chart_market_maker.py (draws docs/strategies.png)
+# every run's final profit, for chart_market_maker.py (draws assets/strategies.png)
 import json
 with open("out/strategies.json", "w") as fh:
     json.dump({"days": len(SEEDS), "steps": 2000, "results": {k: [round(float(x), 2) for x in v] for k, v in results.items()}}, fh)

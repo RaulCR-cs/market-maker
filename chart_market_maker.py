@@ -1,9 +1,9 @@
-"""Draws docs/strategies.png and docs/widen.png (plus -dark versions) from the saved results.
+"""Draws assets/strategies.png and assets/widen.png (plus -dark versions) from the saved results.
 
-  python experiment.py            # writes out/strategies.json
-  python widen_experiment.py      # writes out/widen.json
-  python burst_experiment.py      # writes out/bursts.json
-  python chart_market_maker.py    # writes the PNGs into docs/
+  python -m experiments.strategies            # writes out/strategies.json
+  python -m experiments.widen      # writes out/widen.json
+  python -m experiments.bursts      # writes out/bursts.json
+  python chart_market_maker.py    # writes the PNGs into assets/
 
 The charts are plain SVG built from the numbers; Playwright (pip install playwright,
 then `playwright install chromium`) turns them into PNGs, 400px wide at 3x.
@@ -190,16 +190,16 @@ def render(svgs):
 
 
 def main():
-    docs = pathlib.Path("docs"); docs.mkdir(exist_ok=True)
+    assets = pathlib.Path("assets"); assets.mkdir(exist_ok=True)
     strat = json.loads(pathlib.Path("out/strategies.json").read_text())
     widen = json.loads(pathlib.Path("out/widen.json").read_text())
     bursts = json.loads(pathlib.Path("out/bursts.json").read_text())
     svgs = {}
     for mode, t in THEMES.items():
         sfx = "" if mode == "light" else "-dark"
-        svgs[f"docs/strategies{sfx}.png"] = strategies_svg(strat, t)
-        svgs[f"docs/widen{sfx}.png"] = widen_svg(widen, t)
-        svgs[f"docs/bursts{sfx}.png"] = bursts_svg(bursts, t)
+        svgs[f"assets/strategies{sfx}.png"] = strategies_svg(strat, t)
+        svgs[f"assets/widen{sfx}.png"] = widen_svg(widen, t)
+        svgs[f"assets/bursts{sfx}.png"] = bursts_svg(bursts, t)
     render(svgs)
 
 

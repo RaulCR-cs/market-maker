@@ -19,11 +19,11 @@ What it shows:
 
 Caveat: these are toy numbers from a made-up market. The lesson (the trade-off) is real; the exact values aren't.
 
-Chart: `docs/strategies.png`.
+Chart: `assets/strategies.png`.
 
 ## Widening the spread after a big move (Dec 11, 2026)
 
-Idea: when our price estimate jumps a lot in one step (usually because the informed trader just hit us), double or triple the spread for the next 20 steps. Same 200 days, skew 0.05. Script: `widen_experiment.py`, chart: `docs/widen.png`.
+Idea: when our price estimate jumps a lot in one step (usually because the informed trader just hit us), double or triple the spread for the next 20 steps. Same 200 days, skew 0.05. Script: `experiments/widen.py`, chart: `assets/widen.png`.
 
 | Base spread | Plain: avg profit (profit/risk) | Best widening variant | Its avg profit (profit/risk) |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Caveat: in this sim the price never has calm and wild periods. It moves the same
 
 ## Calm and wild stretches (Dec 11, 2026)
 
-The price now switches between calm stretches (step size 0.1) and wild ones (0.4). A wild stretch starts with chance 1/200 each step and ends with chance 1/50, so it lasts about 50 steps and covers 20% of the day. The average variance per step matches the steady market (0.0401 vs 0.04 over 400,000 steps), so the two markets are equally risky on average. Script: `burst_experiment.py`, chart: `docs/bursts.png`. Same 200 days and skew 0.05, and each widening run is compared with the plain run on the same seed.
+The price now switches between calm stretches (step size 0.1) and wild ones (0.4). A wild stretch starts with chance 1/200 each step and ends with chance 1/50, so it lasts about 50 steps and covers 20% of the day. The average variance per step matches the steady market (0.0401 vs 0.04 over 400,000 steps), so the two markets are equally risky on average. Script: `experiments/bursts.py`, chart: `assets/bursts.png`. Same 200 days and skew 0.05, and each widening run is compared with the plain run on the same seed.
 
 | Base spread | Market | Plain: avg profit (profit/risk), losing days | Triple after a jump > 0.5 | Same-day difference (se) |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Caveat: 22 vs 11 losing days is a small count, so the risk drop needs a bigger r
 
 ## Letting the bot measure volatility itself (Dec 12, 2026)
 
-Single jumps are a noisy signal, so the bot now keeps two running averages of how much its own price estimate moves: a fast one (about 14 steps of memory) and a slow one (about 350 steps). It multiplies its spread by the square root of fast over slow, kept between 0.5x and 3x ("adaptive"), or between 1x and 3x ("widen only"). The settings were picked on seeds 5000 to 5149, then tested on 1,000 new days (seeds 0 to 999), each compared with the plain spread on the same seed. Script: `adapt_experiment.py`.
+Single jumps are a noisy signal, so the bot now keeps two running averages of how much its own price estimate moves: a fast one (about 14 steps of memory) and a slow one (about 350 steps). It multiplies its spread by the square root of fast over slow, kept between 0.5x and 3x ("adaptive"), or between 1x and 3x ("widen only"). The settings were picked on seeds 5000 to 5149, then tested on 1,000 new days (seeds 0 to 999), each compared with the plain spread on the same seed. Script: `experiments/adapt.py`.
 
 | Base spread | Market | Plain | Adaptive | Widen only | Triple after a jump > 0.5 |
 |---|---|---|---|---|---|
@@ -84,7 +84,7 @@ What it shows:
 
 ## The Avellaneda and Stoikov model (Dec 12, 2026)
 
-Avellaneda and Stoikov (2008), "High-frequency trading in a limit order book", is the standard model for this problem. The bot leans its mid against inventory by gamma x variance x horizon and quotes a spread of gamma x variance x horizon + (2 / gamma) ln(1 + gamma / k). Here k = 4 comes straight from the sim (noise traders arrive at a rate of exp(-4 x distance from the mid) per side), the variance is the bot's own running estimate, and the horizon is a fixed window instead of a countdown to the close. Gamma and the window were picked on seeds 5000 to 5149 (best: gamma 0.5, window 10 steps), then tested on 1,000 new days in three markets. Script: `as_experiment.py`, chart: `docs/as.png`.
+Avellaneda and Stoikov (2008), "High-frequency trading in a limit order book", is the standard model for this problem. The bot leans its mid against inventory by gamma x variance x horizon and quotes a spread of gamma x variance x horizon + (2 / gamma) ln(1 + gamma / k). Here k = 4 comes straight from the sim (noise traders arrive at a rate of exp(-4 x distance from the mid) per side), the variance is the bot's own running estimate, and the horizon is a fixed window instead of a countdown to the close. Gamma and the window were picked on seeds 5000 to 5149 (best: gamma 0.5, window 10 steps), then tested on 1,000 new days in three markets. Script: `experiments/avellaneda_stoikov.py`, chart: `assets/as.png`.
 
 The third market adds something the earlier tests didn't have: the informed trader shows up twice as often (0.30 a step instead of 0.15) during wild stretches, since news brings informed traders out.
 

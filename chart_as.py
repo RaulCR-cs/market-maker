@@ -1,6 +1,6 @@
-"""Draws docs/as.png from out/as.json: average profit per day for each rule in each market.
+"""Draws assets/as.png from out/as.json: average profit per day for each rule in each market.
 
-  python as_experiment.py
+  python -m experiments.avellaneda_stoikov
   python chart_as.py
 """
 import json
@@ -40,5 +40,5 @@ axes[0].set_ylim(len(rules) - 0.5, -0.8)
 axes[1].set_xlabel(f"average profit per day over {d['days']:,} simulated days (bars: 95% interval of the average)", color=INK2, fontsize=9)
 fig.suptitle("Average profit per day for each quoting rule, in three markets", x=0.01, ha="left", fontsize=12, color=INK)
 fig.tight_layout()
-fig.savefig("docs/as.png", dpi=150, facecolor=BONE)
-print("saved docs/as.png")
+fig.savefig("assets/as.png", dpi=150, facecolor=BONE)
+print("saved assets/as.png")
