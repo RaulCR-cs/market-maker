@@ -11,12 +11,12 @@ Steps:
   2. Test on seeds 0 to 999 in three markets: steady, calm and wild, and calm and wild where
      the informed trader shows up twice as often (0.30 a step) during wild stretches.
   3. Compare with the best fixed spreads from FINDINGS.md (0.6 and 1.0 with skew 0.05) and
-     the widen-only rule from adapt_experiment.py, each on the same seeds.
+     the widen-only rule from experiments/adapt.py, each on the same seeds.
 
 The paper's model has no informed trader, so its spread only pays for inventory risk. This
 sim has adverse selection too, which is a fair test of whether the formula still holds up.
 
-  python as_experiment.py      # about 2 minutes, writes out/as.json
+  python -m experiments.avellaneda_stoikov      # about 2 minutes, writes out/as.json
 """
 import json
 import os

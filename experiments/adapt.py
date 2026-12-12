@@ -10,7 +10,7 @@ Four rules at base spreads 0.4, 0.6 and 1.0, in the steady market and the calm a
 and 3x) were picked by looking at seeds 5000 to 5149 only, so these days were never used to tune.
 Each rule is compared with the plain rule on the same seed, so the luck of the day cancels out.
 
-  python adapt_experiment.py     # prints a table, writes out/adapt.json and out/adapt_day.json
+  python -m experiments.adapt     # prints a table, writes out/adapt.json and out/adapt_day.json
 """
 import json
 import os

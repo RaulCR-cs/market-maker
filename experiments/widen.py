@@ -1,9 +1,9 @@
 """Does widening the spread after a big move help?
 
-Same 200 simulated days as experiment.py. For each base spread, compare:
+Same 200 simulated days as experiments/strategies.py. For each base spread, compare:
   plain (always the same spread) vs widen x2 / x3 for 20 steps after a big jump in our price estimate.
 
-  python widen_experiment.py     # prints a table, saves out/widen.png
+  python -m experiments.widen     # prints a table, saves out/widen.png
 """
 import os
 import numpy as np
@@ -32,7 +32,7 @@ for label, base, widen, thr in CONFIGS:
 
 # chart: profit/risk for each base spread, plain vs the widen variants
 os.makedirs("out", exist_ok=True)
-# mean and std of final profit per strategy, for chart_market_maker.py (draws docs/widen.png)
+# mean and std of final profit per strategy, for chart_market_maker.py (draws assets/widen.png)
 import json
 with open("out/widen.json", "w") as fh:
     json.dump({"days": len(SEEDS), "results": {k: {"mean": float(v.mean()), "std": float(v.std())} for k, v in results.items()}}, fh)
