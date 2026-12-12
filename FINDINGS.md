@@ -96,7 +96,7 @@ The third market adds something the earlier tests didn't have: the informed trad
 
 What it shows:
 1. The textbook model lost to the plain 0.6 spread in all three markets, by 7.2, 8.3 and 10.7 a day (se 1.1 to 1.4).
-2. The reason is what the model leaves out. Its spread only pays for the risk of holding inventory. In this sim the bigger cost is the informed trader, who isn't in the paper's model, so the formula quotes too tight. It does worst in the market with the most informed trading.
+2. The paper's model has no informed trader, so its spread only pays for the risk of holding inventory. In this sim the informed trader is the bigger cost, and the formula quotes too tight. It does worst in the market with the most informed trading.
 3. When informed traders come out with the volatility, every rule earns less and the wider rules close the gap on 0.6. Fixed 1.0 went from 7.6 a day behind to 4.0, and widen only 1.0 from 8.8 behind to 2.2 (se 1.7). Widen only also had the fewest losing days there, 122 of 1,000.
 
 Caveat: I picked the 0.6 and 1.0 spreads on Dec 10 by looking at seeds 0 to 199, and those days are inside the 1,000 used here, which gives them a small head start. The gap to the textbook model is much bigger than that would explain.
