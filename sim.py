@@ -14,7 +14,8 @@ import matplotlib.pyplot as plt
 def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, sensitivity=0.5,
         widen=1.0, big_move=0.3, cooldown=20, bursts=False,
         adapt=False, fast=0.05, slow=0.002, lo=0.5, hi=3.0, trace=False,
-        informed_wild=None, as_gamma=None, as_tau=50, as_k=4.0):
+        informed_wild=None, as_gamma=None, as_tau=50, as_k=4.0, as_extra=0.0,
+        markout=0, markout_c=1.0, markout_w=0.02):
     """widen > 1: after our price estimate jumps by more than big_move in one step,
     multiply the spread by widen for the next cooldown steps (the bot can't see the true price,
     only its own estimate, so a jump usually means an informed trader just hit us).
@@ -43,13 +44,25 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
     the true price). k = 4 matches this sim: noise traders arrive at rate exp(-spread / 0.5),
     which is exp(-4 x distance from the mid) per side. The spread and skew arguments are ignored.
 
+    as_extra: a constant added to the Avellaneda-Stoikov spread, the simplest fix for the
+    informed trader the paper leaves out.
+
+    markout > 0: the bot checks each of its fills markout steps later. If it bought, how far has
+    its estimate fallen below the mid it quoted around? If it sold, how far has it risen? That
+    move is what the fill cost it in adverse selection. It keeps a running average of this cost
+    per fill (weight markout_w, about 50 fills of memory at 0.02) and adds markout_c times twice
+    that average to its spread, so each half of the spread covers the move it expects to lose
+    after a fill. Noise fills cost nothing on average, so the average is the informed share of
+    fills times what an informed fill costs. Works with a fixed spread or with as_gamma.
+
     trace=True also returns a dict with the spread quoted, the true price, the estimate and
     whether each step was in a wild stretch."""
     rng = np.random.default_rng(seed)
     true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0; wild = False
     f_var = s_var = 0.0; n = 0; mult = 1.0               # running averages of squared moves
     pnl, invs = [], []
-    tr = {"spread": [], "wild": [], "true": [], "est": []} if trace else None
+    fills = []; adv = 0.0; n_adv = 0                     # fills waiting to be checked, cost per fill
+    tr = {"spread": [], "wild": [], "true": [], "est": [], "adverse": []} if trace else None
     for _ in range(steps):
         if bursts:
             wild = (rng.random() >= 1 / 50) if wild else (rng.random() < 1 / 200)
@@ -64,18 +77,28 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         if as_gamma:                                     # Avellaneda-Stoikov quotes
             v = f_var / (1 - (1 - fast) ** n) if n >= 20 else vol ** 2
             lean = as_gamma * v * as_tau
-            cur = lean + 2 / as_gamma * np.log(1 + as_gamma / as_k)
+            cur = lean + 2 / as_gamma * np.log(1 + as_gamma / as_k) + as_extra
             mid = est - lean * inv
+        if markout and n_adv:                            # charge for expected adverse selection
+            cur += 2 * markout_c * max(adv / (1 - (1 - markout_w) ** n_adv), 0.0)
         bid, ask = mid - cur / 2, mid + cur / 2
+        new = []                                         # our fills this step, +1 bought, -1 sold
         # noise traders: fewer show up when our spread is wide (they shop around)
         if rng.random() < noise_prob * np.exp(-cur / sensitivity):
-            if rng.random() < 0.5: cash += ask; inv -= 1 # they buy from us
-            else: cash -= bid; inv += 1                  # they sell to us
+            side = -1 if rng.random() < 0.5 else 1       # -1: they buy from us, +1: they sell to us
+            cash += ask if side < 0 else -bid; inv += side; new.append(side)
         p_inf = informed_wild if (wild and informed_wild is not None) else informed_prob
         if rng.random() < p_inf:                         # informed trader picks us off
-            if true > ask: cash += ask; inv -= 1; est += 0.5 * (true - est)
-            elif true < bid: cash -= bid; inv += 1; est += 0.5 * (true - est)
+            if true > ask: cash += ask; inv -= 1; est += 0.5 * (true - est); new.append(-1)
+            elif true < bid: cash -= bid; inv += 1; est += 0.5 * (true - est); new.append(1)
         est += 0.05 * (true - est) + rng.normal(0, 0.05) # slowly learn the price
+        if markout:
+            step = len(pnl)
+            fills += [(step + markout, side, mid) for side in new]
+            while fills and fills[0][0] <= step:         # fills old enough to check
+                _, side, m = fills.pop(0)
+                n_adv += 1
+                adv += markout_w * (side * (m - est) - adv)
         if widen > 1 and abs(est - prev_est) > big_move:
             wide_left = cooldown                         # big move: back off for a while
         if adapt or as_gamma:                            # how busy has our estimate been lately?
@@ -87,6 +110,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
             mult = min(max((f_hat / s_hat) ** 0.5, lo), hi) if s_hat > 0 else 1.0
         if trace:
             tr["spread"].append(cur); tr["wild"].append(wild); tr["true"].append(true); tr["est"].append(est)
+            tr["adverse"].append(adv / (1 - (1 - markout_w) ** n_adv) if n_adv else 0.0)
         pnl.append(cash + inv * true); invs.append(inv)
     if trace:
         return np.array(pnl), np.array(invs), {k: np.array(v) for k, v in tr.items()}

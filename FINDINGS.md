@@ -100,3 +100,32 @@ What it shows:
 3. When informed traders come out with the volatility, every rule earns less and the wider rules close the gap on 0.6. Fixed 1.0 went from 7.6 a day behind to 4.0, and widen only 1.0 from 8.8 behind to 2.2 (se 1.7). Widen only also had the fewest losing days there, 122 of 1,000.
 
 Caveat: I picked the 0.6 and 1.0 spreads on Dec 10 by looking at seeds 0 to 199, and those days are inside the 1,000 used here, which gives them a small head start. The gap to the textbook model is much bigger than that would explain.
+
+## Charging the textbook spread for the informed trader (Dec 12, 2026)
+
+The textbook model lost because its spread only pays for holding inventory. I tried two ways to make it pay for the informed trader too:
+- constant: add a fixed amount to the spread.
+- markout: the bot checks each of its fills 5 or 20 steps later and measures how far its price estimate moved against it (down after it bought, up after it sold). It keeps a running average of that cost per fill and adds a multiple of twice that average to the spread. Nobody tells it how many informed traders there are. It learns the cost from its own trades.
+
+I also put the markout charge on top of a plain fixed spread. Every setting was picked on seeds 5000 to 5149 in the calm and wild market, once by best profit / risk (how the textbook model was tuned last time) and once by most profit, then tested on the same 1,000 days in the three markets. Script: `experiments/adverse.py`, results: `results/adverse.json`, chart: `assets/adverse.png`.
+
+Change in profit per day against the plain 0.6 spread on the same days (se in brackets), with the std of daily profit after it:
+
+| Rule (settings) | Steady | Calm and wild | More informed traders when wild |
+|---|---|---|---|
+| plain 0.6 (avg profit, std) | 46.3, 39 | 52.3, 42 | 41.8, 42 |
+| textbook (gamma 0.5) | -7.2 (1.1), 41 | -8.3 (1.4), 43 | -10.7 (1.4), 40 |
+| textbook + constant 0.2 (gamma 1.0) | -5.0 (1.2), 28 | -10.3 (1.5), 34 | -8.0 (1.5), 32 |
+| textbook + markout (gamma 1.0, 5 steps, x0.5) | -5.1 (1.1), 28 | -9.4 (1.4), 32 | -7.0 (1.4), 30 |
+| textbook + constant 0.2, most profit (gamma 0.2) | +2.9 (1.7), 57 | -2.2 (2.0), 59 | -0.5 (1.8), 51 |
+| textbook + markout, most profit (gamma 0.2, 20 steps, x0.5) | +2.4 (1.7), 57 | -2.0 (1.9), 59 | -1.0 (1.8), 51 |
+| fixed 0.4 + markout (20 steps, x0.25) | -10.5 (1.2), 42 | -7.3 (1.5), 42 | -9.5 (1.5), 43 |
+
+What it shows:
+1. Tuned for profit, the textbook model catches up. Both versions land within two standard errors of the plain 0.6 spread in all three markets, from +2.9 a day (se 1.7) in the steady one to -2.2 (se 2.0) in the calm and wild one. The catch is risk: daily profit swings 23% to 46% more (std 57 against 39 in the steady market), and losing days go up (161 and 152 against 120 out of 1,000 in the steady market).
+2. Tuned for profit / risk, both fixes give the steadiest rule I've tested. In the steady market std fell to 28 and losing days to 77 out of 1,000 for markout and 79 for the constant, against 101 for the 1.0 spread, the fewest of any rule on these 1,000 days. They still earn 5 to 10 a day less than 0.6.
+3. The learned markout charge did as well as the best hand-picked constant, never clearly better. Its edge is that it doesn't need the constant. With the steadier settings (seeds 0 to 99), it measured a cost per fill of 0.248 in calm stretches and 0.294 in wild ones when informed traders came out with the volatility, against 0.189 and 0.215 when they didn't.
+4. On a plain fixed spread the markout charge made things worse in every market (-7.3 to -10.5 a day). Widening loses noise traders, so more of the fills left come from the informed trader, the measured cost goes up and the spread widens again. In a quick check on seeds 5000 to 5059 with a 0.6 base, charging the full cost (x1) pushed the measured cost per fill at the end of the day from 0.18 to 0.56, and profit fell from 40.0 to 29.9.
+5. Overfitting is real here. The most profitable textbook + markout setting made 64.9 a day on the tuning days, 13 more than plain 0.6 on those days (51.9), and only -2.0 on the test days in the same market.
+
+Caveat: the bot measures the cost with its own estimate, which only catches up with the true price slowly, so the charge understates how much a fill really cost. That may be why it needed a multiple below 1 (x0.5) to work well. Each fix was tuned in the calm and wild market only.

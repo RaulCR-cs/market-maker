@@ -20,7 +20,8 @@ That writes `out/pnl.png`: profit and inventory for 3 strategies.
 - `python -m experiments.bursts` reruns that test with calm and wild stretches in the price.
 - `python -m experiments.adapt` lets the bot measure volatility itself and set its spread from it (1,000 days).
 - `python -m experiments.avellaneda_stoikov` tests the Avellaneda and Stoikov (2008) model against my spreads (1,000 days).
-- `python chart_market_maker.py` redraws the charts from the saved results (needs Playwright). `python chart_as.py` draws `assets/as.png`.
+- `python -m experiments.adverse` charges the textbook spread for the informed trader, either a fixed amount or a cost the bot measures from its own fills.
+- `python chart_market_maker.py` redraws the charts from the saved results (needs Playwright). `python chart_as.py` draws `assets/as.png` and `python chart_adverse.py` draws `assets/adverse.png`.
 - Tests: `python -m unittest discover -s tests -t .`
 
 <picture>
@@ -48,11 +49,19 @@ Then I tried the standard textbook model, Avellaneda and Stoikov (2008). It lost
 
 <img alt="Average profit per day for four quoting rules in three markets" src="assets/as.png" width="700">
 
+So I made the textbook spread pay for the informed trader. One version adds a fixed amount. The other has the bot check each fill a few steps later, measure how far the price moved against it, and charge that cost back into its spread. Tuned for profit, both caught up with the 0.6 spread (+2.4 to +2.9 a day in the steady market, within noise elsewhere), but their daily profit swung 23% to 46% more. Tuned for steadiness, they had the fewest losing days of any rule on these 1,000 days, 77 in the steady market:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/adverse-dark.png">
+  <img alt="Profit per day against a plain 0.6 spread for seven quoting rules in three markets" src="assets/adverse.png" width="700">
+</picture>
+
 ## Project layout
 ```
 sim.py           the market and the bot: price, traders, quoting rules
 experiments/     one script per question, run from this folder with python -m
 chart_*.py       draw the README charts from saved results
+results/         small saved results (JSON)
 tests/           unit tests, run on every push
 assets/          banner and charts
 FINDINGS.md      what each experiment found, in order
@@ -66,4 +75,6 @@ Experiment output goes to out/, which isn't committed.
 - [x] Let the bot measure recent volatility itself and set its spread from it. It only paid at the 1.0 spread with wild stretches (+4.8 a day, see FINDINGS.md).
 - [x] Make the informed trader show up more during wild stretches. Widen only had the fewest losing days there.
 - [x] Test the Avellaneda and Stoikov model. It lost, because it has no informed trader.
-- [ ] Add an adverse selection term to the textbook spread and see if it catches up
+- [x] Add an adverse selection term to the textbook spread and see if it catches up. Tuned for profit it does, but its daily profit swings 23% to 46% more (see FINDINGS.md).
+- [ ] Let the bot pick its own markout multiple as it trades, so it needs no tuning at all
+- [ ] Stop the markout charge from feeding on itself on a fixed spread (cap it, or count only fills the noise traders would have taken)
