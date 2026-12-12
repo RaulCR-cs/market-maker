@@ -1,5 +1,7 @@
 # Mini market maker
 
+![tests](https://github.com/RaulCR-cs/market-maker/actions/workflows/tests.yml/badge.svg)
+
 ![Banner](assets/banner.png)
 
 Side note: I made the banner above in Blender, from this project's own numbers. No AI images.
@@ -16,7 +18,10 @@ That writes `out/pnl.png`: profit and inventory for 3 strategies.
 - `python experiment.py` runs 6 strategies over 200 simulated days each (`out/strategies.png`).
 - `python widen_experiment.py` tests widening the spread after a big price move (`out/widen.png`).
 - `python burst_experiment.py` reruns that test with calm and wild stretches in the price.
-- `python chart_market_maker.py` redraws the two charts below from the saved results (needs Playwright).
+- `python adapt_experiment.py` lets the bot measure volatility itself and set its spread from it (1,000 days).
+- `python as_experiment.py` tests the Avellaneda and Stoikov (2008) model against my spreads (1,000 days).
+- `python chart_market_maker.py` redraws the charts from the saved results (needs Playwright). `python chart_as.py` draws `docs/as.png`.
+- Tests: `python -m unittest discover -s tests -t .`
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/strategies-dark.png">
@@ -32,16 +37,22 @@ Widening the spread for 20 steps after a big price jump, same 200 days:
   <img alt="Profit divided by risk for each base spread, with and without widening after a big move" src="docs/widen.png" width="600">
 </picture>
 
-With calm and wild stretches added to the price, tripling the spread after a jump kept profit at the 1.0 spread about the same and cut the losing days from 22 to 11 out of 200:
+With calm and wild stretches added to the price, tripling the spread after a jump kept profit at the 1.0 spread about the same and cut the losing days from 22 to 11 out of 200. A rerun over 1,000 days shrank that to 116 to 93:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bursts-dark.png">
   <img alt="Profit divided by risk before and after widening, in a steady market and one with calm and wild stretches" src="docs/bursts.png" width="600">
 </picture>
 
+Then I tried the standard textbook model, Avellaneda and Stoikov (2008). It lost to my plain 0.6 spread in all three markets, by 7 to 11 a day over 1,000 days. Its spread only pays for inventory risk, and here the bigger cost is the informed trader, which the paper's model doesn't include:
+
+<img alt="Average profit per day for four quoting rules in three markets" src="docs/as.png" width="700">
+
 ## Next steps
 - [x] Add a strategy that widens the spread after a big move. It only helps when the spread is too tight (see FINDINGS.md).
 - [x] Run 200 seeds and compare average profit and risk (see FINDINGS.md)
 - [x] Add calm and wild periods to the price and re-test widening. With wild stretches, tripling the spread after a jump halved the losing days at the 1.0 spread (see FINDINGS.md).
-- [ ] Let the bot measure recent volatility itself and set its spread from it, instead of only reacting to single jumps
-- [ ] Make the informed trader faster during wild stretches and see if widening still pays
+- [x] Let the bot measure recent volatility itself and set its spread from it. It only paid at the 1.0 spread with wild stretches (+4.8 a day, see FINDINGS.md).
+- [x] Make the informed trader show up more during wild stretches. Widen only had the fewest losing days there.
+- [x] Test the Avellaneda and Stoikov model. It lost, because it has no informed trader.
+- [ ] Add an adverse selection term to the textbook spread and see if it catches up

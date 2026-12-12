@@ -62,3 +62,41 @@ What it shows:
 
 Caveat: 22 vs 11 losing days is a small count, so the risk drop needs a bigger run to confirm. The bot also can't tell a wild stretch from one big informed trade, since all it sees is its own estimate jumping.
 
+
+## Letting the bot measure volatility itself (Dec 12, 2026)
+
+Single jumps are a noisy signal, so the bot now keeps two running averages of how much its own price estimate moves: a fast one (about 14 steps of memory) and a slow one (about 350 steps). It multiplies its spread by the square root of fast over slow, kept between 0.5x and 3x ("adaptive"), or between 1x and 3x ("widen only"). The settings were picked on seeds 5000 to 5149, then tested on 1,000 new days (seeds 0 to 999), each compared with the plain spread on the same seed. Script: `adapt_experiment.py`.
+
+| Base spread | Market | Plain | Adaptive | Widen only | Triple after a jump > 0.5 |
+|---|---|---|---|---|---|
+| 0.6 | steady | 46.3 | -5.0 (se 1.2) | +0.2 (se 0.8) | -5.1 (se 0.9) |
+| 0.6 | calm and wild | 52.3 | -6.5 (se 1.6) | +0.1 (se 1.3) | -0.4 (se 1.4) |
+| 1.0 | steady | 45.4 | -1.2 (se 1.2) | -3.1 (se 0.8) | -8.2 (se 0.9) |
+| 1.0 | calm and wild | 44.7 | +4.8 (se 1.5) | -1.2 (se 1.1) | -1.0 (se 1.1) |
+
+(Plain is average profit per day; the other columns are the change against plain on the same days.)
+
+What it shows:
+1. The adaptive rule did widen at the right times: in the calm and wild market it quoted 1.33x its base spread during wild stretches and 0.82x during calm ones.
+2. It only paid at the 1.0 spread with wild stretches: +4.8 a day (se 1.5), and losing days fell from 116 to 88 out of 1,000. That base spread is a little too wide for calm stretches, so narrowing there wins back noise traders.
+3. At 0.6 it cost 5 to 6.5 a day. Narrowing below 0.6 lets the informed trader pick off more quotes.
+4. With 1,000 days the earlier result for tripling after a jump at 1.0 (losing days 22 to 11 out of 200) shrinks to 116 to 93 out of 1,000. Still fewer losing days, just not half as many.
+
+## The Avellaneda and Stoikov model (Dec 12, 2026)
+
+Avellaneda and Stoikov (2008), "High-frequency trading in a limit order book", is the standard model for this problem. The bot leans its mid against inventory by gamma x variance x horizon and quotes a spread of gamma x variance x horizon + (2 / gamma) ln(1 + gamma / k). Here k = 4 comes straight from the sim (noise traders arrive at a rate of exp(-4 x distance from the mid) per side), the variance is the bot's own running estimate, and the horizon is a fixed window instead of a countdown to the close. Gamma and the window were picked on seeds 5000 to 5149 (best: gamma 0.5, window 10 steps), then tested on 1,000 new days in three markets. Script: `as_experiment.py`, chart: `docs/as.png`.
+
+The third market adds something the earlier tests didn't have: the informed trader shows up twice as often (0.30 a step instead of 0.15) during wild stretches, since news brings informed traders out.
+
+| Market | Fixed 0.6 | Fixed 1.0 | Widen only 1.0 | Avellaneda-Stoikov |
+|---|---|---|---|---|
+| steady | 46.3 (12.0% losing) | 45.4 (10.1%) | 42.3 (10.8%) | 39.1 (15.7%) |
+| calm and wild | 52.3 (9.6%) | 44.7 (11.6%) | 43.5 (11.4%) | 44.0 (14.5%) |
+| calm and wild, more informed traders when wild | 41.8 (13.5%) | 37.8 (13.5%) | 39.6 (12.2%) | 31.0 (19.7%) |
+
+What it shows:
+1. The textbook model lost to the plain 0.6 spread in all three markets, by 7.2, 8.3 and 10.7 a day (se 1.1 to 1.4).
+2. The reason is what the model leaves out. Its spread only pays for the risk of holding inventory. In this sim the bigger cost is the informed trader, who isn't in the paper's model, so the formula quotes too tight. It does worst in the market with the most informed trading.
+3. When informed traders come out with the volatility, every rule earns less and the wider rules close the gap on 0.6. Fixed 1.0 went from 7.6 a day behind to 4.0, and widen only 1.0 from 8.8 behind to 2.2 (se 1.7). Widen only also had the fewest losing days there, 122 of 1,000.
+
+Caveat: I picked the 0.6 and 1.0 spreads on Dec 10 by looking at seeds 0 to 199, and those days are inside the 1,000 used here, which gives them a small head start. The gap to the textbook model is much bigger than that would explain.

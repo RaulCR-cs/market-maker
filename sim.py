@@ -12,17 +12,44 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, sensitivity=0.5,
-        widen=1.0, big_move=0.3, cooldown=20, bursts=False):
+        widen=1.0, big_move=0.3, cooldown=20, bursts=False,
+        adapt=False, fast=0.05, slow=0.002, lo=0.5, hi=3.0, trace=False,
+        informed_wild=None, as_gamma=None, as_tau=50, as_k=4.0):
     """widen > 1: after our price estimate jumps by more than big_move in one step,
     multiply the spread by widen for the next cooldown steps (the bot can't see the true price,
     only its own estimate, so a jump usually means an informed trader just hit us).
 
     bursts=True: the price has calm stretches (step size 0.1) and wild ones (0.4). A wild stretch
     starts with chance 1/200 each step and ends with chance 1/50, so it lasts 50 steps on average
-    and covers about 20% of the day. The average variance per step matches the steady 0.2 market."""
+    and covers about 20% of the day. The average variance per step matches the steady 0.2 market.
+
+    adapt=True: the bot measures how much its own estimate has been moving and scales the spread
+    with it. It keeps two running averages of the squared move per step, a fast one (weight fast,
+    about 14 steps of memory at 0.05) and a slow one (weight slow, about 350 steps at 0.002).
+    The spread is multiplied by sqrt(fast / slow), kept between lo and hi. So when the last few
+    dozen steps were busier than usual the spread widens, and when they were quieter it narrows.
+    The bot needs no idea of what "normal" volatility is; the slow average learns it.
+
+    informed_wild: in a market with bursts, the informed trader's chance per step during wild
+    stretches (news brings informed traders out). None keeps informed_prob all day.
+
+    as_gamma: quote with the Avellaneda and Stoikov (2008) formulas instead of a fixed spread
+    and skew. With gamma the risk aversion, v the variance per step, tau the horizon in steps
+    and k how fast traders drop off as the quote moves away from the mid:
+        mid    = estimate - inventory * gamma * v * tau
+        spread = gamma * v * tau + (2 / gamma) * ln(1 + gamma / k)
+    The paper counts down to the end of the day. Here tau is a fixed window, so the bot behaves
+    the same all day. v is the bot's fast running variance of its own estimate (it can't see
+    the true price). k = 4 matches this sim: noise traders arrive at rate exp(-spread / 0.5),
+    which is exp(-4 x distance from the mid) per side. The spread and skew arguments are ignored.
+
+    trace=True also returns a dict with the spread quoted, the true price, the estimate and
+    whether each step was in a wild stretch."""
     rng = np.random.default_rng(seed)
     true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0; wild = False
+    f_var = s_var = 0.0; n = 0; mult = 1.0               # running averages of squared moves
     pnl, invs = [], []
+    tr = {"spread": [], "wild": [], "true": [], "est": []} if trace else None
     for _ in range(steps):
         if bursts:
             wild = (rng.random() >= 1 / 50) if wild else (rng.random() < 1 / 200)
@@ -31,21 +58,38 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
             step_vol = vol
         true += rng.normal(0, step_vol)                  # market moves
         prev_est = est
-        cur = spread * widen if wide_left > 0 else spread
+        cur = (spread * widen if wide_left > 0 else spread) * mult
         wide_left = max(wide_left - 1, 0)
         mid = est - skew * inv                           # lean quotes against inventory
+        if as_gamma:                                     # Avellaneda-Stoikov quotes
+            v = f_var / (1 - (1 - fast) ** n) if n >= 20 else vol ** 2
+            lean = as_gamma * v * as_tau
+            cur = lean + 2 / as_gamma * np.log(1 + as_gamma / as_k)
+            mid = est - lean * inv
         bid, ask = mid - cur / 2, mid + cur / 2
         # noise traders: fewer show up when our spread is wide (they shop around)
         if rng.random() < noise_prob * np.exp(-cur / sensitivity):
             if rng.random() < 0.5: cash += ask; inv -= 1 # they buy from us
             else: cash -= bid; inv += 1                  # they sell to us
-        if rng.random() < informed_prob:                 # informed trader picks us off
+        p_inf = informed_wild if (wild and informed_wild is not None) else informed_prob
+        if rng.random() < p_inf:                         # informed trader picks us off
             if true > ask: cash += ask; inv -= 1; est += 0.5 * (true - est)
             elif true < bid: cash -= bid; inv += 1; est += 0.5 * (true - est)
         est += 0.05 * (true - est) + rng.normal(0, 0.05) # slowly learn the price
         if widen > 1 and abs(est - prev_est) > big_move:
             wide_left = cooldown                         # big move: back off for a while
+        if adapt or as_gamma:                            # how busy has our estimate been lately?
+            move2 = (est - prev_est) ** 2; n += 1
+            f_var += fast * (move2 - f_var); s_var += slow * (move2 - s_var)
+        if adapt:
+            f_hat = f_var / (1 - (1 - fast) ** n)        # undo the pull toward the zero start
+            s_hat = s_var / (1 - (1 - slow) ** n)
+            mult = min(max((f_hat / s_hat) ** 0.5, lo), hi) if s_hat > 0 else 1.0
+        if trace:
+            tr["spread"].append(cur); tr["wild"].append(wild); tr["true"].append(true); tr["est"].append(est)
         pnl.append(cash + inv * true); invs.append(inv)
+    if trace:
+        return np.array(pnl), np.array(invs), {k: np.array(v) for k, v in tr.items()}
     return np.array(pnl), np.array(invs)
 
 def main():
