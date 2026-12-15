@@ -129,3 +129,40 @@ What it shows:
 5. Overfitting is real here. The most profitable textbook + markout setting made 64.9 a day on the tuning days, 13 more than plain 0.6 on those days (51.9), and only -2.0 on the test days in the same market.
 
 Caveat: the bot measures the cost with its own estimate, which only catches up with the true price slowly, so the charge understates how much a fill really cost. That may be why it needed a multiple below 1 (x0.5) to work well. Each fix was tuned in the calm and wild market only.
+
+## Letting the bot pick its own markout multiple (Dec 15, 2026)
+
+Last time the markout charge only worked with a hand-picked multiple (x0.5 on the textbook spread), and on a plain fixed spread it fed on itself. So now the bot runs an A/B test while it trades (`learn=True` in sim.py). It quotes one block of 50 steps with its multiple 0.25 higher and the next block 0.25 lower, flipping the order every round. Each fill gets scored by what it made 20 steps later: the price it traded at against the bot's own estimate by then. After every round the multiple moves a small step toward the block that made more, kept between 0 and 2. It judges the charge by profit, not by the cost it measures, so a spread that drives noise traders away counts against itself.
+
+Everything here sits on top of the plain 0.6 spread. Script: `experiments/learn.py`, results: `results/learn.json`, chart: `assets/learn.png`.
+
+Tuning, seeds 5000 to 5149, calm and wild market, a fixed multiple on the 0.6 spread:
+
+| Multiple | 0 (plain 0.6) | 0.25 | 0.5 | 0.75 | 1.0 | 1.5 |
+|---|---|---|---|---|---|---|
+| Profit per day | 51.9 | 58.0 | 54.6 | 44.4 | 31.8 | 23.8 |
+
+Test on seeds 0 to 999, change in profit per day against plain 0.6 on the same days (se in brackets):
+
+| Rule | Steady | Calm and wild | More informed traders when wild |
+|---|---|---|---|
+| plain 0.6 (avg profit) | 46.3 | 52.3 | 41.8 |
+| 0.6 + markout x0.25 | +0.9 (1.2) | -0.8 (1.4) | +1.4 (1.5) |
+| learns each day from x0.5, step 0.1 | -1.0 (1.3) | -5.1 (1.5) | -5.2 (1.6) |
+| keeps it overnight from x0, step 0.1, days 21 to 40 | -4.9 (1.9) | -11.2 (2.3) | -4.7 (2.1) |
+| keeps it overnight from x0, step 0.02, days 21 to 40 | -1.4 (1.5) | +0.3 (1.9) | -0.7 (1.9) |
+| keeps it overnight from x1.5, step 0.02, days 21 to 40 | -3.6 (1.9) | -2.4 (2.0) | -2.9 (2.1) |
+
+The overnight bots are 25 bots trading 40 days in a row each, on the same 1,000 test days.
+
+What it shows:
+1. The A/B votes point the right way. With no charge at all the bot voted up 59% of the time, and at x1.0 it voted down 54% to 57% of the time (seeds 5000 to 5149), so the votes balance a bit below x0.5, near where profit peaks on the tuning days.
+2. One day isn't enough. A day has only 19 votes, and the pull toward the right multiple is about 0.02 a round against 0.1 of random movement, so a bot that starts fresh at x0.5 every day ends near where it started (x0.41 to x0.46 on average on the test days, std 0.31 to 0.33 across days). The A/B test also costs money, since half the time it quotes a worse multiple on purpose: 1.0 to 5.2 a day.
+3. A bot that keeps its multiple overnight finds the right area by itself, from either side. With a step of 0.02, bots starting at x1.5 came down to x0.30 to x0.32 by day 40 and bots starting at x0 rose to x0.18 to x0.25, with the best fixed multiple on the tuning days at x0.25. The bots starting high took about 30 days to get there.
+4. A step of 0.1 is too jumpy. It gets there within 10 to 20 days, but the multiple keeps swinging: on day 40 the middle 80% of bots sat anywhere from x0 to between x0.68 and x0.96, and on some days the top 10% passed x1.4. That cost 4.7 to 11.2 a day on days 21 to 40. In the calm and wild market, bots starting at x0 and x1.5 ended up on exactly the same paths. A big step hits the floor at 0 often, and from there two bots trading the same days make the same choices.
+5. Judging by profit kept the multiple from feeding on itself. Last time, charging x1 on a fixed spread pushed the measured cost per fill from 0.18 to 0.56. Here, with a step of 0.02, bots starting at x0 stayed low: after day 10 the top 10% never passed x0.56.
+6. The prize is small. The multiple the bots learned, x0.25, made +0.9, -0.8 and +1.4 a day against plain 0.6 on the test days, all within noise. On the 0.6 spread the markout charge is worth about nothing, so learning it can't win much either.
+
+Why the tuning days keep lying: x0.25 made +6.1 a day over plain 0.6 on seeds 5000 to 5149, then nothing on the test days. I reran the same comparison on nine blocks of 150 days (`experiments/seed_blocks.py`). The gain ranged from -8.0 to +6.1, with a standard error of about 3.4 per block, and 5000 to 5149 was the luckiest block. So 150 tuning days can't tell two settings apart unless they differ by about 7 a day. That is also why last night's most profitable textbook setting looked 13 a day better on tuning days and was -2.0 on test days. Future tuning needs more days, or a paired test against plain 0.6 before anything gets picked.
+
+Caveat: the A/B score marks each fill at the bot's own estimate 20 steps later, which understates what the informed trader costs, the same caveat as the markout charge itself. The block length, the ±0.25 test size and both step sizes were chosen by reasoning, not tuned.

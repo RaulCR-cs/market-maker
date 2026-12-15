@@ -61,6 +61,28 @@ class Sim(unittest.TestCase):
         self.assertLess(abs(quiet), 0.05)
         self.assertGreater(busy, 0.1)
 
+    def test_learner_with_nothing_to_try_matches_fixed_multiple(self):
+        a = run(2000, 0.6, 0.05, 6, markout=20, markout_c=0.5)[0][-1]
+        b = run(2000, 0.6, 0.05, 6, markout=20, markout_c=0.5, learn=True, learn_delta=0.0, learn_step=0.0)[0][-1]
+        self.assertEqual(a, b)
+
+    def test_learner_moves_only_between_rounds_and_stays_in_range(self):
+        _, _, tr = run(2000, 0.6, 0.05, 7, markout=20, markout_c=1.9, learn=True, learn_block=50, trace=True)
+        c = tr["c"]
+        moved = np.nonzero(np.diff(c))[0] + 1                   # steps where c changed
+        self.assertTrue(len(moved) > 0)
+        self.assertTrue(all((t + 1) % 100 == 0 for t in moved))
+        self.assertTrue((c >= 0).all() and (c <= 2.0).all())
+
+    def test_learner_votes_up_from_zero_charge(self):
+        # with no charge at all, a little more spread usually pays (the informed trader costs us)
+        up = down = 0
+        for s in range(40):
+            _, _, tr = run(2000, 0.6, 0.05, s, markout=20, markout_c=0.0, learn=True, learn_step=1e-9, trace=True)
+            d = np.diff(tr["c"])
+            up += (d > 0).sum(); down += (d < 0).sum()
+        self.assertGreater(up / (up + down), 0.53)
+
 
 if __name__ == "__main__":
     unittest.main()
