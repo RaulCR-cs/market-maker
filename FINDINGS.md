@@ -11,7 +11,7 @@ Setup: 200 simulated days per strategy, 2,000 steps each. Fake traders show up l
 | 1.0 | yes | 45.5 | 33.6 | 1.35 | 7.0% | 9.6 |
 | 1.5 | yes | 28.0 | 28.2 | 0.99 | 13.5% | 7.0 |
 
-1. Leaning the prices against what the bot's holding cut the risk about 5x (std 202 to 43). Without it one bad day lost over 1,000.
+1. Nudging both prices to sell off what the bot's holding cut the risk about 5 times (the daily swing went from 202 to 43). Without it one bad day lost over 1,000.
 2. Too tight loses, because the trader who knows the price picks you off and everyone else doesn't pay enough to cover it.
 3. Too wide also loses, traders stop turning up.
 4. The sweet spot was a spread of 0.6 to 1.0.
@@ -28,7 +28,7 @@ When the bot's price guess jumps a lot in one step (usually because it just got 
 | 0.6 | 49.0 (1.30) | x2 after a jump > 0.5 | 48.7 (1.23) |
 | 1.0 | 45.5 (1.35) | x2 after a jump > 0.5 | 44.0 (1.43) |
 
-It only helped when the spread was already too tight (+6.6 a day at 0.4). At 0.6 and 1.0 it made no difference, and widening too often or by x3 made things worse. Plain 0.6 still beat every version of it.
+It only helped when the spread was already too tight (+6.6 a day at 0.4). At 0.6 and 1.0 it made no difference, and widening too often or tripling made things worse. Plain 0.6 still beat every version of it.
 
 ## Calm and wild stretches (Dec 11, 2026)
 
@@ -51,7 +51,7 @@ The price now switches between calm stretches (step 0.1) and wild ones (0.4), wi
 
 ## Letting the bot set its own spread (Dec 12, 2026)
 
-The bot keeps a short and a long average of how much its price guess moves, and scales its spread by how jumpy things are right now (between 0.5x and 3x, or 1x and 3x for "widen only"). Picked on seeds 5000 to 5149, tested on 1,000 new days. Script: `experiments/adapt.py`.
+The bot keeps a short and a long average of how much its price guess moves, and scales its spread by how jumpy things are right now (between 0.5x and 3x, or 1x and 3x for "widen only"). Picked on simulated days 5000 to 5149, tested on 1,000 new days. Script: `experiments/adapt.py`.
 
 | Base spread | Market | Plain | Adaptive | Widen only | Triple after a jump > 0.5 |
 |---|---|---|---|---|---|
@@ -69,7 +69,7 @@ The bot keeps a short and a long average of how much its price guess moves, and 
 
 ## The Avellaneda and Stoikov model (Dec 12, 2026)
 
-This is the standard textbook model ("High-frequency trading in a limit order book", 2008). It leans the price against inventory and sets the spread from a formula. I tuned it on seeds 5000 to 5149 and tested on 1,000 days in three markets. The third market has the trader who knows the price show up twice as often when it's wild, since news brings them out. Script: `experiments/avellaneda_stoikov.py`.
+This is the standard textbook model ("High-frequency trading in a limit order book", 2008). It nudges its prices to sell off what it's holding and sets the spread from a formula. I tuned it on days 5000 to 5149 and tested on 1,000 days in three markets. The third market has the trader who knows the price show up twice as often when it's wild, since news brings them out. Script: `experiments/avellaneda_stoikov.py`.
 
 | Market | Fixed 0.6 | Fixed 1.0 | Widen only 1.0 | Avellaneda-Stoikov |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ This is the standard textbook model ("High-frequency trading in a limit order bo
 
 It lost to plain 0.6 in all three markets, by 7.2, 8.3 and 10.7 a day. The paper has no trader who knows the real price, so its spread only covers the risk of holding stock and comes out too tight. It did worst in the market with the most of those traders.
 
-I picked 0.6 and 1.0 back on Dec 10 using seeds 0 to 199, which are inside these 1,000 days, so they get a small head start, but nowhere near enough to explain a gap this big.
+I picked 0.6 and 1.0 back on Dec 10 using days 0 to 199, which are inside these 1,000 days, so they get a small head start, but nowhere near enough to explain a gap this big.
 
 ## Making the textbook spread pay for getting picked off (Dec 12, 2026)
 
@@ -87,9 +87,9 @@ Two fixes:
 - constant: add a fixed amount to the spread.
 - markout: the bot checks each trade 5 or 20 steps later, sees how far the price went against it, and adds a multiple of that average cost to the spread. It learns the cost from its own trades.
 
-I also tried the markout charge on a plain fixed spread. Settings picked on seeds 5000 to 5149, once for best profit / risk and once for most profit, then tested on the same 1,000 days. Script: `experiments/adverse.py`.
+I also tried the markout charge on a plain fixed spread. Settings picked on days 5000 to 5149, once for best profit for the risk and once for most profit, then tested on the same 1,000 days. Script: `experiments/adverse.py`.
 
-Change in profit per day against plain 0.6 (se in brackets), then how much daily profit swings (std):
+Change in profit per day against plain 0.6 (margin of error in brackets), then how much daily profit swings:
 
 | Rule (settings) | Steady | Calm and wild | More informed traders when wild |
 |---|---|---|---|
@@ -105,19 +105,19 @@ Change in profit per day against plain 0.6 (se in brackets), then how much daily
 - Tuned for steadiness, both fixes are the steadiest thing I've tested (77 and 79 losing days out of 1,000 in the steady market), but they make 5 to 10 a day less.
 - The learned charge did as well as the best fixed amount, and you don't have to pick the amount.
 - On a plain fixed spread the charge made everything worse. Widening scares off the normal traders, so more of your trades are bad ones, the measured cost goes up and the spread widens again.
-- The most profitable setting made 13 a day more than 0.6 on the tuning days and -2.0 on the test days, so it was overfit.
+- The most profitable setting made 13 a day more than 0.6 on the tuning days and -2.0 on the test days, so it only looked good on the days it was tuned on.
 
 ## Letting the bot pick the charge itself (Dec 15, 2026)
 
-The bot now runs an A/B test while it trades (`learn=True` in sim.py). 50 steps with the multiple a bit higher, 50 a bit lower, then it moves toward whichever made more, between 0 and 2. It goes by profit, so a charge that scares traders off counts against itself. All on top of the plain 0.6 spread. Script: `experiments/learn.py`.
+The bot now keeps testing while it trades (`learn=True` in sim.py). 50 steps charging a bit more, 50 a bit less, then it moves toward whichever made more, between 0 and 2. It goes by profit, so a charge that scares traders off counts against itself. All on top of the plain 0.6 spread. Script: `experiments/learn.py`.
 
-Tuning, seeds 5000 to 5149, calm and wild market:
+Tuning, days 5000 to 5149, calm and wild market:
 
 | Multiple | 0 (plain 0.6) | 0.25 | 0.5 | 0.75 | 1.0 | 1.5 |
 |---|---|---|---|---|---|---|
 | Profit per day | 51.9 | 58.0 | 54.6 | 44.4 | 31.8 | 23.8 |
 
-Test on seeds 0 to 999, change in profit per day against plain 0.6 (se in brackets). The overnight bots are 25 bots trading 40 days in a row each.
+Test on days 0 to 999, change in profit per day against plain 0.6 (margin of error in brackets). The overnight bots are 25 bots trading 40 days in a row each.
 
 | Rule | Steady | Calm and wild | More informed traders when wild |
 |---|---|---|---|
@@ -128,13 +128,13 @@ Test on seeds 0 to 999, change in profit per day against plain 0.6 (se in bracke
 | keeps it overnight from x0, step 0.02, days 21 to 40 | -1.4 (1.5) | +0.3 (1.9) | -0.7 (1.9) |
 | keeps it overnight from x1.5, step 0.02, days 21 to 40 | -3.6 (1.9) | -2.4 (2.0) | -2.9 (2.1) |
 
-- The votes point the right way, they balance a bit below x0.5, near where profit peaked in tuning.
-- One day isn't enough. A day is only 19 votes, so a bot that starts fresh each day ends about where it started, and the testing itself costs 1.0 to 5.2 a day.
-- Keeping it overnight with a small step, bots found the right area from both sides (x1.5 down to about x0.3, x0 up to about x0.2) in about 30 days.
+- The tests point the right way. The charge settles a bit below 0.5 times the measured cost, near where profit peaked in tuning.
+- One day isn't enough. A day only fits 19 tests, so a bot that starts fresh each day ends about where it started, and the testing itself costs 1.0 to 5.2 a day.
+- Keeping it overnight with a small step, bots got close from both sides (1.5 down to about 0.3, 0 up to about 0.2) in about 30 days.
 - A big step (0.1) swings around too much and cost 4.7 to 11.2 a day.
 - Going by profit stopped the charge feeding on itself.
-- The prize is small anyway. x0.25 was worth +0.9, -0.8 and +1.4 a day on the test days, all noise.
+- The prize is small anyway. A charge of 0.25 was worth +0.9, -0.8 and +1.4 a day on the test days, all noise.
 
-Why tuning keeps lying: x0.25 made +6.1 a day over 0.6 on the tuning days, then nothing in testing. I reran that on nine blocks of 150 days (`experiments/seed_blocks.py`) and the gain went anywhere from -8.0 to +6.1. The tuning block was the luckiest one. So 150 days can't tell two settings apart unless they're about 7 a day different, and future tuning needs more days.
+Why tuning keeps lying: 0.25 made +6.1 a day over 0.6 on the tuning days, then nothing in testing. I reran that on nine blocks of 150 days (`experiments/seed_blocks.py`) and the gain went anywhere from -8.0 to +6.1. The tuning block was the luckiest one. So 150 days can't tell two settings apart unless they're about 7 a day different, and future tuning needs more days.
 
-The A/B score checks each trade against the bot's own guess 20 steps later, which undersells what the trades really cost. The block length and step sizes were picked by feel, not tuned.
+Each test checks a trade against the bot's own guess 20 steps later, which undersells what the trades really cost. The block length and step sizes were picked by feel, not tuned.
