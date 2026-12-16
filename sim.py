@@ -42,7 +42,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
             step_vol = 0.4 if wild else 0.1
         else:
             step_vol = vol
-        true += rng.normal(0, step_vol)                  # market moves
+        true += rng.normal(0, step_vol)
         prev_est = est
         cur = (spread * widen if wide_left > 0 else spread) * mult
         wide_left = max(wide_left - 1, 0)
@@ -69,7 +69,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         if rng.random() < p_inf:                         # informed trader picks us off
             if true > ask: cash += ask; inv -= 1; est += 0.5 * (true - est); new.append(-1)
             elif true < bid: cash -= bid; inv += 1; est += 0.5 * (true - est); new.append(1)
-        est += 0.05 * (true - est) + rng.normal(0, 0.05) # slowly learn the price
+        est += 0.05 * (true - est) + rng.normal(0, 0.05)
         if markout:
             fills += [(t + markout, side, mid, bid if side > 0 else ask, rnd, arm) for side in new]
             while fills and fills[0][0] <= t:            # fills old enough to check

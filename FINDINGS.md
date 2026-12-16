@@ -1,6 +1,6 @@
 # Findings (run on Dec 10, 2026)
 
-Setup: 200 simulated days per strategy, 2,000 steps each. Fake traders show up less often when the spread is wide. An informed trader picks off quotes that are wrong.
+Setup: 200 simulated days per strategy, 2,000 steps each. Fake traders show up less when the spread is wide, and one trader who knows the real price picks off any quote that's wrong.
 
 | Spread | Inventory skew | Avg profit | Risk (std) | Profit / risk | Losing days | Avg max inventory |
 |---|---|---|---|---|---|---|
@@ -11,19 +11,16 @@ Setup: 200 simulated days per strategy, 2,000 steps each. Fake traders show up l
 | 1.0 | yes | 45.5 | 33.6 | 1.35 | 7.0% | 9.6 |
 | 1.5 | yes | 28.0 | 28.2 | 0.99 | 13.5% | 7.0 |
 
-What it shows:
-1. Leaning quotes against inventory (skew) cut risk about 5x (std 202 to 43). Without it, one bad run lost over 1,000.
-2. Too tight a spread loses. The informed trader picks off the quotes, and trades with everyone else don't earn enough to cover it.
-3. Too wide also loses: traders stop showing up.
-4. The sweet spot here was a spread of 0.6 to 1.0.
+1. Leaning the prices against what the bot's holding cut the risk about 5x (std 202 to 43). Without it one bad day lost over 1,000.
+2. Too tight loses, because the trader who knows the price picks you off and everyone else doesn't pay enough to cover it.
+3. Too wide also loses, traders stop turning up.
+4. The sweet spot was a spread of 0.6 to 1.0.
 
-Caveat: these are toy numbers from a made-up market. The lesson (the trade-off) is real; the exact values aren't.
-
-Chart: `assets/strategies.png`.
+These are toy numbers from a made-up market. The trade-off is real, the exact values aren't.
 
 ## Widening the spread after a big move (Dec 11, 2026)
 
-Idea: when our price estimate jumps a lot in one step (usually because the informed trader just hit us), double or triple the spread for the next 20 steps. Same 200 days, skew 0.05. Script: `experiments/widen.py`, chart: `assets/widen.png`.
+When the bot's price guess jumps a lot in one step (usually because it just got picked off), double or triple the spread for 20 steps. Same 200 days. Script: `experiments/widen.py`.
 
 | Base spread | Plain: avg profit (profit/risk) | Best widening variant | Its avg profit (profit/risk) |
 |---|---|---|---|
@@ -31,19 +28,11 @@ Idea: when our price estimate jumps a lot in one step (usually because the infor
 | 0.6 | 49.0 (1.30) | x2 after a jump > 0.5 | 48.7 (1.23) |
 | 1.0 | 45.5 (1.35) | x2 after a jump > 0.5 | 44.0 (1.43) |
 
-Same-day comparison (each widening run vs the plain run on the same seed):
-- 0.4, x2 after > 0.3: +6.6 profit per day, standard error 3.0. Probably real, but small.
-- 0.6, x2 after > 0.5: -0.3 (se 1.8). No difference.
-- 1.0, x2 after > 0.5: -1.5 (se 1.8). No difference. Risk dropped a little (std 33.6 to 30.9).
-- Triggering too often (jump > 0.3 fires about 63 times a day) or widening x3 made the good spreads worse: 1.0 x3 after > 0.3 fell to 25.3 profit and 19.5% losing days.
-
-What it shows: widening after a move only helped when the base spread was already too tight. It patches a bad setting. The plain 0.6 spread (49.0) still beat every widening variant, and widening also scares off the noise traders who pay the spread.
-
-Caveat: in this sim the price never has calm and wild periods. It moves the same amount every step, and widening should matter more in a market with real volatility bursts, so that's the next test.
+It only helped when the spread was already too tight (+6.6 a day at 0.4). At 0.6 and 1.0 it made no difference, and widening too often or by x3 made things worse. Plain 0.6 still beat every version of it.
 
 ## Calm and wild stretches (Dec 11, 2026)
 
-The price now switches between calm stretches (step size 0.1) and wild ones (0.4). A wild stretch starts with chance 1/200 each step and ends with chance 1/50, so it lasts about 50 steps and covers 20% of the day. The average variance per step matches the steady market (0.0401 vs 0.04 over 400,000 steps), so the two markets are equally risky on average. Script: `experiments/bursts.py`, chart: `assets/bursts.png`. Same 200 days and skew 0.05, and each widening run is compared with the plain run on the same seed.
+The price now switches between calm stretches (step 0.1) and wild ones (0.4), wild about 20% of the day. Same average risk as the steady market. Script: `experiments/bursts.py`.
 
 | Base spread | Market | Plain: avg profit (profit/risk), losing days | Triple after a jump > 0.5 | Same-day difference (se) |
 |---|---|---|---|---|
@@ -54,18 +43,15 @@ The price now switches between calm stretches (step size 0.1) and wild ones (0.4
 | 1.0 | steady | 45.5 (1.35), 7.0% | 40.5 (1.27), 10.0% | -5.0 (1.8) |
 | 1.0 | calm and wild | 48.8 (1.40), 11.0% | 48.4 (1.64), 5.5% | -0.4 (2.4) |
 
-What it shows:
-1. At the 1.0 spread with wild stretches, tripling kept profit about the same (-0.4 a day, se 2.4) and cut risk: std went from 34.8 to 29.6 and losing days from 22 to 11 out of 200. Its profit/risk of 1.64 is the best score in either market.
-2. The same rule cost 5.0 a day at the 1.0 spread in the steady market, so whether widening pays depends on how the price moves.
-3. At the tight 0.4 spread every widening rule helped by about 5 to 8 a day (x2 after > 0.3: +8.4, se 3.5).
-4. At 0.6 widening cost a little in both markets, within noise.
+- At the 1.0 spread with wild stretches, tripling kept profit the same and cut the losing days from 22 to 11 out of 200. Best score in either market.
+- The same rule cost 5.0 a day in the steady market, so it depends on how the price moves.
+- At the tight 0.4 spread widening helped by about 5 to 8 a day. At 0.6 it cost a little.
 
-Caveat: 22 vs 11 losing days is a small count, so the risk drop needs a bigger run to confirm. The bot also can't tell a wild stretch from one big informed trade, since all it sees is its own estimate jumping.
+22 vs 11 is a small count though, and the bot can't tell a wild stretch from one big bad trade.
 
+## Letting the bot set its own spread (Dec 12, 2026)
 
-## Letting the bot measure volatility itself (Dec 12, 2026)
-
-Single jumps are a noisy signal, so the bot now keeps two running averages of how much its own price estimate moves: a fast one (about 14 steps of memory) and a slow one (about 350 steps). It multiplies its spread by the square root of fast over slow, kept between 0.5x and 3x ("adaptive"), or between 1x and 3x ("widen only"). The settings were picked on seeds 5000 to 5149, then tested on 1,000 new days (seeds 0 to 999), each compared with the plain spread on the same seed. Script: `experiments/adapt.py`.
+The bot keeps a short and a long average of how much its price guess moves, and scales its spread by how jumpy things are right now (between 0.5x and 3x, or 1x and 3x for "widen only"). Picked on seeds 5000 to 5149, tested on 1,000 new days. Script: `experiments/adapt.py`.
 
 | Base spread | Market | Plain | Adaptive | Widen only | Triple after a jump > 0.5 |
 |---|---|---|---|---|---|
@@ -74,19 +60,16 @@ Single jumps are a noisy signal, so the bot now keeps two running averages of ho
 | 1.0 | steady | 45.4 | -1.2 (se 1.2) | -3.1 (se 0.8) | -8.2 (se 0.9) |
 | 1.0 | calm and wild | 44.7 | +4.8 (se 1.5) | -1.2 (se 1.1) | -1.0 (se 1.1) |
 
-(Plain is average profit per day; the other columns are the change against plain on the same days.)
+(Plain is profit per day, the rest is the change against plain on the same days.)
 
-What it shows:
-1. The adaptive rule did widen at the right times: in the calm and wild market it quoted 1.33x its base spread during wild stretches and 0.82x during calm ones.
-2. It only paid at the 1.0 spread with wild stretches: +4.8 a day (se 1.5), and losing days fell from 116 to 88 out of 1,000. That base spread is a little too wide for calm stretches, so narrowing there wins back noise traders.
-3. At 0.6 it cost 5 to 6.5 a day. Narrowing below 0.6 lets the informed trader pick off more quotes.
-4. With 1,000 days the earlier result for tripling after a jump at 1.0 (losing days 22 to 11 out of 200) shrinks to 116 to 93 out of 1,000. Still fewer losing days, just not half as many.
+- It did widen at the right times, 1.33x in wild stretches and 0.82x in calm ones.
+- It only paid at the 1.0 spread with wild stretches: +4.8 a day, losing days 116 down to 88.
+- At 0.6 it cost 5 to 6.5 a day, since going narrower than 0.6 just gets you picked off more.
+- Over 1,000 days the earlier 22 to 11 losing days result shrank to 116 to 93.
 
 ## The Avellaneda and Stoikov model (Dec 12, 2026)
 
-Avellaneda and Stoikov (2008), "High-frequency trading in a limit order book", is the standard model for this problem. The bot leans its mid against inventory by gamma x variance x horizon and quotes a spread of gamma x variance x horizon + (2 / gamma) ln(1 + gamma / k). Here k = 4 comes straight from the sim (noise traders arrive at a rate of exp(-4 x distance from the mid) per side), the variance is the bot's own running estimate, and the horizon is a fixed window instead of a countdown to the close. Gamma and the window were picked on seeds 5000 to 5149 (best: gamma 0.5, window 10 steps), then tested on 1,000 new days in three markets. Script: `experiments/avellaneda_stoikov.py`, chart: `assets/as.png`.
-
-The third market adds something the earlier tests didn't have: the informed trader shows up twice as often (0.30 a step instead of 0.15) during wild stretches, since news brings informed traders out.
+This is the standard textbook model ("High-frequency trading in a limit order book", 2008). It leans the price against inventory and sets the spread from a formula. I tuned it on seeds 5000 to 5149 and tested on 1,000 days in three markets. The third market has the trader who knows the price show up twice as often when it's wild, since news brings them out. Script: `experiments/avellaneda_stoikov.py`.
 
 | Market | Fixed 0.6 | Fixed 1.0 | Widen only 1.0 | Avellaneda-Stoikov |
 |---|---|---|---|---|
@@ -94,22 +77,19 @@ The third market adds something the earlier tests didn't have: the informed trad
 | calm and wild | 52.3 (9.6%) | 44.7 (11.6%) | 43.5 (11.4%) | 44.0 (14.5%) |
 | calm and wild, more informed traders when wild | 41.8 (13.5%) | 37.8 (13.5%) | 39.6 (12.2%) | 31.0 (19.7%) |
 
-What it shows:
-1. The textbook model lost to the plain 0.6 spread in all three markets, by 7.2, 8.3 and 10.7 a day (se 1.1 to 1.4).
-2. The paper's model has no informed trader, so its spread only pays for the risk of holding inventory. In this sim the informed trader is the bigger cost, and the formula quotes too tight. It does worst in the market with the most informed trading.
-3. When informed traders come out with the volatility, every rule earns less and the wider rules close the gap on 0.6. Fixed 1.0 went from 7.6 a day behind to 4.0, and widen only 1.0 from 8.8 behind to 2.2 (se 1.7). Widen only also had the fewest losing days there, 122 of 1,000.
+It lost to plain 0.6 in all three markets, by 7.2, 8.3 and 10.7 a day. The paper has no trader who knows the real price, so its spread only covers the risk of holding stock and comes out too tight. It did worst in the market with the most of those traders.
 
-Caveat: I picked the 0.6 and 1.0 spreads on Dec 10 by looking at seeds 0 to 199, and those days are inside the 1,000 used here, which gives them a small head start. The gap to the textbook model is much bigger than that would explain.
+I picked 0.6 and 1.0 back on Dec 10 using seeds 0 to 199, which are inside these 1,000 days, so they get a small head start, but nowhere near enough to explain a gap this big.
 
-## Charging the textbook spread for the informed trader (Dec 12, 2026)
+## Making the textbook spread pay for getting picked off (Dec 12, 2026)
 
-The textbook model lost because its spread only pays for holding inventory. I tried two ways to make it pay for the informed trader too:
+Two fixes:
 - constant: add a fixed amount to the spread.
-- markout: the bot checks each of its fills 5 or 20 steps later and measures how far its price estimate moved against it (down after it bought, up after it sold). It keeps a running average of that cost per fill and adds a multiple of twice that average to the spread. Nobody tells it how many informed traders there are. It learns the cost from its own trades.
+- markout: the bot checks each trade 5 or 20 steps later, sees how far the price went against it, and adds a multiple of that average cost to the spread. It learns the cost from its own trades.
 
-I also put the markout charge on top of a plain fixed spread. Every setting was picked on seeds 5000 to 5149 in the calm and wild market, once by best profit / risk (how the textbook model was tuned last time) and once by most profit, then tested on the same 1,000 days in the three markets. Script: `experiments/adverse.py`, results: `results/adverse.json`, chart: `assets/adverse.png`.
+I also tried the markout charge on a plain fixed spread. Settings picked on seeds 5000 to 5149, once for best profit / risk and once for most profit, then tested on the same 1,000 days. Script: `experiments/adverse.py`.
 
-Change in profit per day against the plain 0.6 spread on the same days (se in brackets), with the std of daily profit after it:
+Change in profit per day against plain 0.6 (se in brackets), then how much daily profit swings (std):
 
 | Rule (settings) | Steady | Calm and wild | More informed traders when wild |
 |---|---|---|---|
@@ -121,28 +101,23 @@ Change in profit per day against the plain 0.6 spread on the same days (se in br
 | textbook + markout, most profit (gamma 0.2, 20 steps, x0.5) | +2.4 (1.7), 57 | -2.0 (1.9), 59 | -1.0 (1.8), 51 |
 | fixed 0.4 + markout (20 steps, x0.25) | -10.5 (1.2), 42 | -7.3 (1.5), 42 | -9.5 (1.5), 43 |
 
-What it shows:
-1. Tuned for profit, the textbook model catches up. Both versions land within two standard errors of the plain 0.6 spread in all three markets, from +2.9 a day (se 1.7) in the steady one to -2.2 (se 2.0) in the calm and wild one. But daily profit swings 23% to 46% more (std 57 against 39 in the steady market), and losing days go up (161 and 152 against 120 out of 1,000 in the steady market).
-2. Tuned for profit / risk, both fixes give the steadiest rule I've tested. In the steady market std fell to 28 and losing days to 77 out of 1,000 for markout and 79 for the constant, against 101 for the 1.0 spread, the fewest of any rule on these 1,000 days. They still earn 5 to 10 a day less than 0.6.
-3. The learned markout charge did as well as the best hand-picked constant, never clearly better. Its edge is that it doesn't need the constant. With the steadier settings (seeds 0 to 99), it measured a cost per fill of 0.248 in calm stretches and 0.294 in wild ones when informed traders came out with the volatility, against 0.189 and 0.215 when they didn't.
-4. On a plain fixed spread the markout charge made things worse in every market (-7.3 to -10.5 a day). Widening loses noise traders, so more of the fills left come from the informed trader, the measured cost goes up and the spread widens again. In a quick check on seeds 5000 to 5059 with a 0.6 base, charging the full cost (x1) pushed the measured cost per fill at the end of the day from 0.18 to 0.56, and profit fell from 40.0 to 29.9.
-5. Overfitting is real here. The most profitable textbook + markout setting made 64.9 a day on the tuning days, 13 more than plain 0.6 on those days (51.9), and only -2.0 on the test days in the same market.
+- Tuned for profit, the textbook model catches up with 0.6, but its daily profit swings 23% to 46% more and it has more losing days.
+- Tuned for steadiness, both fixes are the steadiest thing I've tested (77 and 79 losing days out of 1,000 in the steady market), but they make 5 to 10 a day less.
+- The learned charge did as well as the best fixed amount, and you don't have to pick the amount.
+- On a plain fixed spread the charge made everything worse. Widening scares off the normal traders, so more of your trades are bad ones, the measured cost goes up and the spread widens again.
+- The most profitable setting made 13 a day more than 0.6 on the tuning days and -2.0 on the test days, so it was overfit.
 
-Caveat: the bot measures the cost with its own estimate, which only catches up with the true price slowly, so the charge understates how much a fill really cost. That may be why it needed a multiple below 1 (x0.5) to work well. Each fix was tuned in the calm and wild market only.
+## Letting the bot pick the charge itself (Dec 15, 2026)
 
-## Letting the bot pick its own markout multiple (Dec 15, 2026)
+The bot now runs an A/B test while it trades (`learn=True` in sim.py). 50 steps with the multiple a bit higher, 50 a bit lower, then it moves toward whichever made more, between 0 and 2. It goes by profit, so a charge that scares traders off counts against itself. All on top of the plain 0.6 spread. Script: `experiments/learn.py`.
 
-Last time the markout charge only worked with a hand-picked multiple (x0.5 on the textbook spread), and on a plain fixed spread it fed on itself. So now the bot runs an A/B test while it trades (`learn=True` in sim.py). It quotes one block of 50 steps with its multiple 0.25 higher and the next block 0.25 lower, flipping the order every round. Each fill gets scored by what it made 20 steps later: the price it traded at against the bot's own estimate by then. After every round the multiple moves a small step toward the block that made more, kept between 0 and 2. It judges the charge by profit, not by the cost it measures, so a spread that drives noise traders away counts against itself.
-
-Everything here sits on top of the plain 0.6 spread. Script: `experiments/learn.py`, results: `results/learn.json`, chart: `assets/learn.png`.
-
-Tuning, seeds 5000 to 5149, calm and wild market, a fixed multiple on the 0.6 spread:
+Tuning, seeds 5000 to 5149, calm and wild market:
 
 | Multiple | 0 (plain 0.6) | 0.25 | 0.5 | 0.75 | 1.0 | 1.5 |
 |---|---|---|---|---|---|---|
 | Profit per day | 51.9 | 58.0 | 54.6 | 44.4 | 31.8 | 23.8 |
 
-Test on seeds 0 to 999, change in profit per day against plain 0.6 on the same days (se in brackets):
+Test on seeds 0 to 999, change in profit per day against plain 0.6 (se in brackets). The overnight bots are 25 bots trading 40 days in a row each.
 
 | Rule | Steady | Calm and wild | More informed traders when wild |
 |---|---|---|---|
@@ -153,16 +128,13 @@ Test on seeds 0 to 999, change in profit per day against plain 0.6 on the same d
 | keeps it overnight from x0, step 0.02, days 21 to 40 | -1.4 (1.5) | +0.3 (1.9) | -0.7 (1.9) |
 | keeps it overnight from x1.5, step 0.02, days 21 to 40 | -3.6 (1.9) | -2.4 (2.0) | -2.9 (2.1) |
 
-The overnight bots are 25 bots trading 40 days in a row each, on the same 1,000 test days.
+- The votes point the right way, they balance a bit below x0.5, near where profit peaked in tuning.
+- One day isn't enough. A day is only 19 votes, so a bot that starts fresh each day ends about where it started, and the testing itself costs 1.0 to 5.2 a day.
+- Keeping it overnight with a small step, bots found the right area from both sides (x1.5 down to about x0.3, x0 up to about x0.2) in about 30 days.
+- A big step (0.1) swings around too much and cost 4.7 to 11.2 a day.
+- Going by profit stopped the charge feeding on itself.
+- The prize is small anyway. x0.25 was worth +0.9, -0.8 and +1.4 a day on the test days, all noise.
 
-What it shows:
-1. The A/B votes point the right way. With no charge at all the bot voted up 59% of the time, and at x1.0 it voted down 54% to 57% of the time (seeds 5000 to 5149), so the votes balance a bit below x0.5, near where profit peaks on the tuning days.
-2. One day isn't enough. A day has only 19 votes, and the pull toward the right multiple is about 0.02 a round against 0.1 of random movement, so a bot that starts fresh at x0.5 every day ends near where it started (x0.41 to x0.46 on average on the test days, std 0.31 to 0.33 across days). The A/B test also costs money, since half the time it quotes a worse multiple on purpose: 1.0 to 5.2 a day.
-3. A bot that keeps its multiple overnight finds the right area by itself, from either side. With a step of 0.02, bots starting at x1.5 came down to x0.30 to x0.32 by day 40 and bots starting at x0 rose to x0.18 to x0.25, with the best fixed multiple on the tuning days at x0.25. The bots starting high took about 30 days to get there.
-4. A step of 0.1 is too jumpy. It gets there within 10 to 20 days, but the multiple keeps swinging: on day 40 the middle 80% of bots sat anywhere from x0 to between x0.68 and x0.96, and on some days the top 10% passed x1.4. That cost 4.7 to 11.2 a day on days 21 to 40. In the calm and wild market, bots starting at x0 and x1.5 ended up on exactly the same paths. A big step hits the floor at 0 often, and from there two bots trading the same days make the same choices.
-5. Judging by profit kept the multiple from feeding on itself. Last time, charging x1 on a fixed spread pushed the measured cost per fill from 0.18 to 0.56. Here, with a step of 0.02, bots starting at x0 stayed low: after day 10 the top 10% never passed x0.56.
-6. The prize is small. The multiple the bots learned, x0.25, made +0.9, -0.8 and +1.4 a day against plain 0.6 on the test days, all within noise. On the 0.6 spread the markout charge is worth about nothing, so learning it can't win much either.
+Why tuning keeps lying: x0.25 made +6.1 a day over 0.6 on the tuning days, then nothing in testing. I reran that on nine blocks of 150 days (`experiments/seed_blocks.py`) and the gain went anywhere from -8.0 to +6.1. The tuning block was the luckiest one. So 150 days can't tell two settings apart unless they're about 7 a day different, and future tuning needs more days.
 
-Why the tuning days keep lying: x0.25 made +6.1 a day over plain 0.6 on seeds 5000 to 5149, then nothing on the test days. I reran the same comparison on nine blocks of 150 days (`experiments/seed_blocks.py`). The gain ranged from -8.0 to +6.1, with a standard error of about 3.4 per block, and 5000 to 5149 was the luckiest block. So 150 tuning days can't tell two settings apart unless they differ by about 7 a day. That's also why the most profitable textbook setting from the last test looked 13 a day better on tuning days and was -2.0 on test days. Future tuning needs more days, or a paired test against plain 0.6 before anything gets picked.
-
-Caveat: the A/B score marks each fill at the bot's own estimate 20 steps later, which understates what the informed trader costs, the same caveat as the markout charge itself. The block length, the ±0.25 test size and both step sizes were chosen by reasoning, not tuned.
+The A/B score checks each trade against the bot's own guess 20 steps later, which undersells what the trades really cost. The block length and step sizes were picked by feel, not tuned.
