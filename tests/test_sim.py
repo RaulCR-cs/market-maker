@@ -8,7 +8,7 @@ from sim import run
 
 class Sim(unittest.TestCase):
     def test_old_results_still_reproduce(self):
-        # final profit of seed 1 before the adaptive and Avellaneda-Stoikov options were added
+        # seed 1 final profit from before the adaptive and avellaneda stoikov options existed
         self.assertAlmostEqual(run(2000, 0.6, 0.05, 1)[0][-1], 91.9936068041983, places=6)
         self.assertAlmostEqual(run(2000, 0.6, 0.05, 1, bursts=True)[0][-1], 97.7483, places=3)
 
@@ -75,7 +75,7 @@ class Sim(unittest.TestCase):
         self.assertTrue((c >= 0).all() and (c <= 2.0).all())
 
     def test_learner_votes_up_from_zero_charge(self):
-        # with no charge at all, a little more spread usually pays (the informed trader costs us)
+        # with no charge at all a bit more spread usually pays (the informed trader costs us)
         up = down = 0
         for s in range(40):
             _, _, tr = run(2000, 0.6, 0.05, s, markout=20, markout_c=0.0, learn=True, learn_step=1e-9, trace=True)

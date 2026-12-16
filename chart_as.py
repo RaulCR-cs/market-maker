@@ -1,4 +1,4 @@
-"""Draws assets/as.png from out/as.json: average profit per day for each rule in each market.
+"""draws assets/as.png from out/as.json: average profit per day for each rule in each market
 
   python -m experiments.avellaneda_stoikov
   python chart_as.py

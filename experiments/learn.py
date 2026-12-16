@@ -1,14 +1,13 @@
-"""Can the bot pick its own markout multiple, so the charge for the informed trader needs no tuning?
+"""can the bot pick its own markout multiple so the informed trader charge needs no tuning?
 
-The bot runs an A/B test while it trades (learn=True in sim.py): one block of 50 steps with the
-multiple a bit higher, the next with it a bit lower, then it moves toward whichever block's
-fills made more. Steps:
-  1. Profit of a plain 0.6 spread with a fixed markout multiple from 0 to 1.5, on seeds 5000 to
-     5149 in the calm and wild market. The best multiple is picked here and never retuned.
-  2. Test on seeds 0 to 999 in the three markets, each against plain 0.6 on the same seed:
-     the picked fixed multiple, and the learner starting fresh at 0.5 every day.
-  3. A bot that keeps its multiple overnight. 25 bots each trade 40 days in a row (the same
-     1,000 test seeds), starting at 0 or 1.5, with a learning step of 0.1 or 0.02.
+the bot runs an a/b test while it trades (learn=True in sim.py): 50 steps with the multiple a bit
+higher, 50 a bit lower, then it moves toward whichever block's fills made more.
+  1. plain 0.6 with a fixed multiple from 0 to 1.5 on seeds 5000 to 5149 (calm/wild). best
+     multiple gets picked here and never retuned.
+  2. test on seeds 0 to 999 in the three markets, each vs plain 0.6 on the same seed: the
+     picked fixed multiple, and the learner starting fresh at 0.5 every day.
+  3. bots that keep their multiple overnight. 25 bots, 40 days in a row each (same 1,000 test
+     seeds), starting at 0 or 1.5, learning step 0.1 or 0.02.
 
   python -m experiments.learn     # about 10 minutes on 8 workers, writes results/learn.json
 """
@@ -41,15 +40,15 @@ def finals(pool, seeds, **kw):
 
 
 def one_day_learner(args):
-    """Final profit and the multiple the learner ended the day on."""
+    """final profit and the multiple the learner ended the day on"""
     seed, kw = args
     p, _, tr = run(2000, 0.6, 0.05, seed, trace=True, **kw)
     return p[-1], tr["c"][-1]
 
 
 def bot(args):
-    """One bot trading DAYS days in a row, keeping its multiple overnight.
-    Bot b trades seeds b * DAYS to b * DAYS + DAYS - 1."""
+    """one bot trading DAYS days in a row, keeping its multiple overnight.
+    bot b trades seeds b * DAYS to b * DAYS + DAYS - 1"""
     b, start, step, mkw = args
     c, profit, path = start, [], []
     for day in range(DAYS):

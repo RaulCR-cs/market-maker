@@ -1,5 +1,5 @@
-"""Run each strategy over 200 random seeds: average profit, risk and Sharpe.
-One run can be lucky, so each strategy gets 200 and the table compares the averages.
+"""each strategy over 200 random seeds: average profit, risk and sharpe.
+one run can get lucky so each one gets 200 and the table compares averages.
 
   python -m experiments.strategies      # prints a table, saves out/strategies.png
 """

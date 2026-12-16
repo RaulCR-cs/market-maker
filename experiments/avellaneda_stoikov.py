@@ -1,20 +1,17 @@
-"""Does the textbook market-making model beat my hand-tuned spread?
+"""does the textbook market making model beat my hand tuned spread?
 
-Avellaneda and Stoikov (2008) work out the best quotes for a market maker who dislikes
-risk: lean the mid against inventory by gamma * variance * horizon, and quote a spread that
-grows with risk aversion and with how fast traders drop off as the quote widens. See the
-as_gamma notes in sim.py for how it's set up here.
+avellaneda and stoikov (2008): lean the mid against inventory by gamma * variance * horizon,
+and quote a spread that grows with risk aversion and with how fast traders drop off as the quote
+widens. see as_gamma in sim.py.
 
-Steps:
-  1. Pick gamma and tau on seeds 5000 to 5149 only, in the calm and wild market, by best
-     profit / risk. These days are never used again.
-  2. Test on seeds 0 to 999 in three markets: steady, calm and wild, and calm and wild where
-     the informed trader shows up twice as often (0.30 a step) during wild stretches.
-  3. Compare with the best fixed spreads from FINDINGS.md (0.6 and 1.0 with skew 0.05) and
-     the widen-only rule from experiments/adapt.py, each on the same seeds.
+  1. pick gamma and tau on seeds 5000 to 5149 only (calm/wild market), by best profit / risk
+  2. test on seeds 0 to 999 in three markets: steady, calm/wild, and calm/wild where the informed
+     trader shows up twice as often (0.30 a step) in wild stretches
+  3. compare with the best fixed spreads from FINDINGS.md (0.6 and 1.0, skew 0.05) and the
+     widen only rule from experiments/adapt.py, same seeds
 
-The paper's model has no informed trader, so its spread only pays for inventory risk. This
-sim has adverse selection too, which is a fair test of whether the formula still holds up.
+the paper has no informed trader so its spread only pays for inventory risk. this sim has
+adverse selection too.
 
   python -m experiments.avellaneda_stoikov      # about 2 minutes, writes out/as.json
 """
@@ -35,7 +32,7 @@ MARKETS = {
 
 
 def finals(seeds, spread=0.6, skew=0.05, **kw):
-    """Final profit of each simulated day."""
+    """final profit of each day"""
     return np.array([run(2000, spread, skew, s, **kw)[0][-1] for s in seeds])
 
 

@@ -1,8 +1,7 @@
-"""Does widening after a big move help more when the market has calm and wild stretches?
+"""does widening after a big move help more when the market has calm and wild stretches?
 
-Same 200 simulated days and skew as experiments/widen.py, run twice: once in the steady market
-(price step 0.2 every step) and once with bursts (calm 0.1, wild 0.4, same average variance).
-Each widening run is compared with the plain run on the same seed, so the luck of the day cancels out.
+same 200 days and skew as experiments/widen.py, run in the steady market (step 0.2) and with
+bursts (calm 0.1, wild 0.4, same average variance). each widening run vs plain on the same seed.
 
   python -m experiments.bursts     # prints a table, writes out/bursts.json
 """

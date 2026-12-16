@@ -1,8 +1,8 @@
-"""Mini market-maker simulation.
+"""mini market maker sim.
 
-A hidden "true" price random-walks. Our bot quotes a bid and an ask around its estimate.
-Noise traders buy or sell at random; an informed trader trades only when our quote is wrong.
-We track cash, inventory and profit (marked at the true price).
+a hidden "true" price random walks. the bot quotes a bid and ask around its estimate. noise
+traders buy or sell at random, an informed trader only trades when our quote is wrong.
+tracks cash, inventory and profit (marked at the true price).
 
   python sim.py                      # compare 3 strategies, saves out/pnl.png
   python sim.py --steps 5000 --seed 7
@@ -17,56 +17,38 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         informed_wild=None, as_gamma=None, as_tau=50, as_k=4.0, as_extra=0.0,
         markout=0, markout_c=1.0, markout_w=0.02,
         learn=False, learn_block=50, learn_delta=0.25, learn_step=0.1, learn_max=2.0):
-    """widen > 1: after our price estimate jumps by more than big_move in one step,
-    multiply the spread by widen for the next cooldown steps (the bot can't see the true price,
-    only its own estimate, so a jump usually means an informed trader just hit us).
+    """widen > 1: when our estimate jumps more than big_move in one step, multiply the spread by
+    widen for the next cooldown steps (we can't see the true price, so a jump usually means the
+    informed trader just hit us).
 
-    bursts=True: the price has calm stretches (step size 0.1) and wild ones (0.4). A wild stretch
-    starts with chance 1/200 each step and ends with chance 1/50, so it lasts 50 steps on average
-    and covers about 20% of the day. The average variance per step matches the steady 0.2 market.
+    bursts=True: calm stretches (step 0.1) and wild ones (0.4). a wild stretch starts with chance
+    1/200 a step and ends with 1/50, so ~50 steps long and ~20% of the day. same average variance
+    as the steady 0.2 market.
 
-    adapt=True: the bot measures how much its own estimate has been moving and scales the spread
-    with it. It keeps two running averages of the squared move per step, a fast one (weight fast,
-    about 14 steps of memory at 0.05) and a slow one (weight slow, about 350 steps at 0.002).
-    The spread is multiplied by sqrt(fast / slow), kept between lo and hi. So when the last few
-    dozen steps were busier than usual the spread widens, and when they were quieter it narrows.
-    The bot needs no idea of what "normal" volatility is; the slow average learns it.
+    adapt=True: spread *= sqrt(fast / slow), kept between lo and hi. fast and slow are running
+    averages of the squared move in our estimate (~14 steps at fast=0.05, ~350 at slow=0.002).
 
-    informed_wild: in a market with bursts, the informed trader's chance per step during wild
-    stretches (news brings informed traders out). None keeps informed_prob all day.
+    informed_wild: informed trader's chance per step in wild stretches. None = informed_prob all day.
 
-    as_gamma: quote with the Avellaneda and Stoikov (2008) formulas instead of a fixed spread
-    and skew. With gamma the risk aversion, v the variance per step, tau the horizon in steps
-    and k how fast traders drop off as the quote moves away from the mid:
+    as_gamma: avellaneda and stoikov (2008) quotes instead of a fixed spread and skew.
         mid    = estimate - inventory * gamma * v * tau
         spread = gamma * v * tau + (2 / gamma) * ln(1 + gamma / k)
-    The paper counts down to the end of the day. Here tau is a fixed window, so the bot behaves
-    the same all day. v is the bot's fast running variance of its own estimate (it can't see
-    the true price). k = 4 matches this sim: noise traders arrive at rate exp(-spread / 0.5),
-    which is exp(-4 x distance from the mid) per side. The spread and skew arguments are ignored.
+    tau is a fixed window (the paper counts down to end of day). v is our fast running variance.
+    k = 4 matches this sim: noise traders arrive at exp(-spread / 0.5) = exp(-4 x distance from mid)
+    per side. spread and skew args are ignored.
 
-    as_extra: a constant added to the Avellaneda-Stoikov spread, the simplest fix for the
-    informed trader the paper leaves out.
+    as_extra: constant added to the avellaneda stoikov spread.
 
-    markout > 0: the bot checks each of its fills markout steps later. If it bought, how far has
-    its estimate fallen below the mid it quoted around? If it sold, how far has it risen? That
-    move is what the fill cost it in adverse selection. It keeps a running average of this cost
-    per fill (weight markout_w, about 50 fills of memory at 0.02) and adds markout_c times twice
-    that average to its spread, so each half of the spread covers the move it expects to lose
-    after a fill. Noise fills cost nothing on average, so the average is the informed share of
-    fills times what an informed fill costs. Works with a fixed spread or with as_gamma.
+    markout > 0: check each fill markout steps later and see how far our estimate moved against
+    us. keep a running average of that cost per fill (markout_w, ~50 fills at 0.02) and add
+    markout_c * 2 * average to the spread. works with a fixed spread or as_gamma.
 
-    learn=True: the bot picks its own markout multiple as it trades, with an A/B test inside the
-    day. Starting from markout_c, it quotes with c + learn_delta for one block of learn_block
-    steps and c - learn_delta for the next (the order flips every round). Each fill is scored by
-    what it made once checked markout steps later: the price it traded at against its estimate
-    by then. After a round's fills have all been checked, c moves learn_step toward the side
-    that made more, kept between 0 and learn_max. It judges the charge by profit rather than by
-    the measured cost, so a wider spread that loses noise traders counts against it.
-    Needs markout <= 2 * learn_block.
+    learn=True: a/b test markout_c inside the day. quote c + learn_delta for learn_block steps,
+    then c - learn_delta (order flips each round). once a round's fills are all checked, move c
+    by learn_step toward whichever side made more, between 0 and learn_max. needs
+    markout <= 2 * learn_block.
 
-    trace=True also returns a dict with the spread quoted, the true price, the estimate and
-    whether each step was in a wild stretch."""
+    trace=True also returns the spread, true price, estimate and wild flag for every step."""
     rng = np.random.default_rng(seed)
     true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0; wild = False
     f_var = s_var = 0.0; n = 0; mult = 1.0               # running averages of squared moves
@@ -85,7 +67,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         cur = (spread * widen if wide_left > 0 else spread) * mult
         wide_left = max(wide_left - 1, 0)
         mid = est - skew * inv                           # lean quotes against inventory
-        if as_gamma:                                     # Avellaneda-Stoikov quotes
+        if as_gamma:                                     # avellaneda stoikov quotes
             v = f_var / (1 - (1 - fast) ** n) if n >= 20 else vol ** 2
             lean = as_gamma * v * as_tau
             cur = lean + 2 / as_gamma * np.log(1 + as_gamma / as_k) + as_extra

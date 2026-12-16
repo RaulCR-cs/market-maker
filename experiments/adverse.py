@@ -1,19 +1,16 @@
-"""Does the textbook model catch up once its spread pays for the informed trader?
+"""does the textbook model catch up once its spread pays for the informed trader?
 
-Last test, Avellaneda and Stoikov (2008) lost to a plain 0.6 spread by 7 to 11 a day, because
-the paper has no informed trader and its spread came out too tight. Two fixes:
+avellaneda and stoikov (2008) lost to a plain 0.6 spread by 7 to 11 a day last time, since the
+paper has no informed trader and its spread came out too tight. two fixes:
   constant   add a fixed amount to the textbook spread (as_extra in sim.py)
-  markout    the bot checks each fill a few steps later, measures how far the price moved
-             against it, and adds twice its average cost per fill to the spread (markout in
-             sim.py). It needs no settings for the market; it learns the cost as it trades.
-The markout charge also goes on top of a plain fixed spread, to see if it helps a simple rule.
+  markout    check each fill a few steps later, see how far the price moved against us, add
+             twice the average cost per fill to the spread (markout in sim.py). no settings needed.
+the markout charge also goes on a plain fixed spread to see if it helps a simple rule.
 
-Steps:
-  1. Pick every setting on seeds 5000 to 5149 in the calm and wild market, once by best
-     profit / risk (how the textbook model was tuned last time) and once by most profit.
-     These days are never used again.
-  2. Test on seeds 0 to 999 in the same three markets as experiments/avellaneda_stoikov.py,
-     each rule compared with the plain 0.6 spread on the same seed.
+  1. pick every setting on seeds 5000 to 5149 (calm/wild market), once by best profit / risk
+     and once by most profit. those days aren't used again.
+  2. test on seeds 0 to 999 in the same three markets as experiments/avellaneda_stoikov.py,
+     each rule vs plain 0.6 on the same seed.
 
   python -m experiments.adverse     # about 5 minutes on 28 cores, writes results/adverse.json
 """
@@ -49,12 +46,12 @@ def final(args):
 
 
 def finals(pool, seeds, **kw):
-    """Final profit of each simulated day, in seed order."""
+    """final profit of each day, in seed order"""
     return np.array(list(pool.map(final, [(s, kw) for s in seeds], chunksize=25)))
 
 
 def cost_per_fill(seeds, **kw):
-    """Average measured cost per fill in wild and calm stretches (markout rules only)."""
+    """average measured cost per fill in wild and calm stretches (markout rules only)"""
     wild, calm = [], []
     for s in seeds:
         kw2 = dict(kw)

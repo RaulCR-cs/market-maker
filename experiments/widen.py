@@ -1,7 +1,7 @@
-"""Does widening the spread after a big move help?
+"""does widening the spread after a big move help?
 
-Same 200 simulated days as experiments/strategies.py. For each base spread, compare:
-  plain (always the same spread) vs widen x2 / x3 for 20 steps after a big jump in our price estimate.
+same 200 days as experiments/strategies.py. for each base spread: plain vs widen x2 / x3 for
+20 steps after a big jump in our price estimate.
 
   python -m experiments.widen     # prints a table, saves out/widen.png
 """

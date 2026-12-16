@@ -1,14 +1,14 @@
-"""Can the bot set its own spread from the volatility it measures?
+"""can the bot set its own spread from the volatility it measures?
 
-Four rules at base spreads 0.4, 0.6 and 1.0, in the steady market and the calm and wild one:
+four rules at base spreads 0.4, 0.6 and 1.0, steady market and calm/wild market:
   plain           same spread all day
-  triple on jump  triple the spread for 20 steps after the estimate jumps more than 0.5 (last test)
+  triple on jump  triple the spread for 20 steps after the estimate jumps more than 0.5
   adaptive        scale the spread by recent / usual volatility, between 0.5x and 3x
-  widen only      same, but never go below the base spread (1x to 3x)
+  widen only      same but never below the base spread (1x to 3x)
 
-1,000 simulated days each (seeds 0 to 999). The settings (memory of about 14 steps, limits 0.5x
-and 3x) were picked by looking at seeds 5000 to 5149 only, so these days were never used to tune.
-Each rule is compared with the plain rule on the same seed, so the luck of the day cancels out.
+1,000 days each (seeds 0 to 999). settings (about 14 steps of memory, limits 0.5x and 3x) were
+picked on seeds 5000 to 5149 only. each rule is compared with plain on the same seed so the
+day's luck cancels out.
 
   python -m experiments.adapt     # prints a table, writes out/adapt.json and out/adapt_day.json
 """

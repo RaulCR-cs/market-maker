@@ -1,12 +1,11 @@
-"""Draws assets/strategies.png and assets/widen.png (plus -dark versions) from the saved results.
+"""draws assets/strategies.png and assets/widen.png (plus dark ones) from the saved results
 
   python -m experiments.strategies            # writes out/strategies.json
   python -m experiments.widen      # writes out/widen.json
   python -m experiments.bursts      # writes out/bursts.json
   python chart_market_maker.py    # writes the PNGs into assets/
 
-The charts are plain SVG built from the numbers; Playwright (pip install playwright,
-then `playwright install chromium`) turns them into PNGs, 400px wide at 3x.
+plain svg, then playwright (pip install playwright, `playwright install chromium`) makes pngs, 400px wide at 3x
 """
 import json
 import pathlib
@@ -101,7 +100,7 @@ VARIANTS = [  # (key suffix, label)
 def widen_svg(data, t):
     res = data["results"]
     xmax = 1.6
-    LAB = 190                                   # bars start here; names sit to the left
+    LAB = 190                                   # bars start here, names go to the left
     x = lambda v: LAB + v / xmax * (RIGHT - 28 - LAB)
     out = header(t, "Market maker: widening the spread after a big move",
                  [f"Average profit divided by its standard deviation, {data['days']} days each.",
