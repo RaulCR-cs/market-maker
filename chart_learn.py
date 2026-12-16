@@ -1,5 +1,5 @@
-"""draws assets/learn.svg/.png/-dark.png from results/learn.json: the markout multiple bots
-settle on when they keep it overnight, starting from 0 and from 1.5
+"""draws assets/learn.png (plus svg and dark) from results/learn.json: where the bots' multiple ends up,
+starting from 0 and from 1.5
 
   python -m experiments.learn
   python chart_learn.py

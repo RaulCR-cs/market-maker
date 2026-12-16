@@ -1,17 +1,8 @@
 """does the textbook market making model beat my hand tuned spread?
 
-avellaneda and stoikov (2008): lean the mid against inventory by gamma * variance * horizon,
-and quote a spread that grows with risk aversion and with how fast traders drop off as the quote
-widens. see as_gamma in sim.py.
-
-  1. pick gamma and tau on seeds 5000 to 5149 only (calm/wild market), by best profit / risk
-  2. test on seeds 0 to 999 in three markets: steady, calm/wild, and calm/wild where the informed
-     trader shows up twice as often (0.30 a step) in wild stretches
-  3. compare with the best fixed spreads from FINDINGS.md (0.6 and 1.0, skew 0.05) and the
-     widen only rule from experiments/adapt.py, same seeds
-
-the paper has no informed trader so its spread only pays for inventory risk. this sim has
-adverse selection too.
+avellaneda and stoikov (2008), see as_gamma in sim.py. gamma and tau picked on seeds 5000 to 5149,
+then tested on 0 to 999 in three markets against the best fixed spreads from FINDINGS.md and the
+widen only rule. the paper has no informed trader, this sim does.
 
   python -m experiments.avellaneda_stoikov      # about 2 minutes, writes out/as.json
 """

@@ -17,38 +17,18 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         informed_wild=None, as_gamma=None, as_tau=50, as_k=4.0, as_extra=0.0,
         markout=0, markout_c=1.0, markout_w=0.02,
         learn=False, learn_block=50, learn_delta=0.25, learn_step=0.1, learn_max=2.0):
-    """widen > 1: when our estimate jumps more than big_move in one step, multiply the spread by
-    widen for the next cooldown steps (we can't see the true price, so a jump usually means the
-    informed trader just hit us).
+    """widen > 1: after our estimate jumps more than big_move, multiply the spread by widen for
+    cooldown steps (a jump usually means the informed trader just hit us).
 
-    bursts=True: calm stretches (step 0.1) and wild ones (0.4). a wild stretch starts with chance
-    1/200 a step and ends with 1/50, so ~50 steps long and ~20% of the day. same average variance
-    as the steady 0.2 market.
-
-    adapt=True: spread *= sqrt(fast / slow), kept between lo and hi. fast and slow are running
-    averages of the squared move in our estimate (~14 steps at fast=0.05, ~350 at slow=0.002).
-
-    informed_wild: informed trader's chance per step in wild stretches. None = informed_prob all day.
-
-    as_gamma: avellaneda and stoikov (2008) quotes instead of a fixed spread and skew.
-        mid    = estimate - inventory * gamma * v * tau
-        spread = gamma * v * tau + (2 / gamma) * ln(1 + gamma / k)
-    tau is a fixed window (the paper counts down to end of day). v is our fast running variance.
-    k = 4 matches this sim: noise traders arrive at exp(-spread / 0.5) = exp(-4 x distance from mid)
-    per side. spread and skew args are ignored.
-
-    as_extra: constant added to the avellaneda stoikov spread.
-
-    markout > 0: check each fill markout steps later and see how far our estimate moved against
-    us. keep a running average of that cost per fill (markout_w, ~50 fills at 0.02) and add
-    markout_c * 2 * average to the spread. works with a fixed spread or as_gamma.
-
-    learn=True: a/b test markout_c inside the day. quote c + learn_delta for learn_block steps,
-    then c - learn_delta (order flips each round). once a round's fills are all checked, move c
-    by learn_step toward whichever side made more, between 0 and learn_max. needs
-    markout <= 2 * learn_block.
-
-    trace=True also returns the spread, true price, estimate and wild flag for every step."""
+    bursts=True: calm (step 0.1) and wild (0.4) stretches, wild about 20% of the day.
+    adapt=True: scale the spread by recent vs usual volatility, between lo and hi.
+    informed_wild: informed trader's chance per step when it's wild. None = informed_prob.
+    as_gamma: avellaneda stoikov quotes instead of a fixed spread and skew (k = 4 fits this sim).
+    as_extra: added to the avellaneda stoikov spread.
+    markout > 0: check each fill markout steps later, add markout_c * 2 * avg cost per fill to the spread.
+    learn=True: a/b test markout_c during the day and nudge it toward whichever side made more.
+        needs markout <= 2 * learn_block.
+    trace=True also returns spread, true price, estimate and wild flag per step."""
     rng = np.random.default_rng(seed)
     true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0; wild = False
     f_var = s_var = 0.0; n = 0; mult = 1.0               # running averages of squared moves
@@ -77,7 +57,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
             block = t // learn_block; rnd = block // 2
             arm = (1 if rnd % 2 == 0 else -1) * (1 if block % 2 == 0 else -1)
             c_now = max(c + arm * learn_delta, 0.0)
-        if markout and n_adv:                            # charge for expected adverse selection
+        if markout and n_adv:                            # charge for getting picked off
             cur += 2 * c_now * max(adv / (1 - (1 - markout_w) ** n_adv), 0.0)
         bid, ask = mid - cur / 2, mid + cur / 2
         new = []                                         # our fills this step, +1 bought, -1 sold

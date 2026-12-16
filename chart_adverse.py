@@ -1,5 +1,4 @@
-"""draws assets/adverse.svg/.png/-dark.png from results/adverse.json: what each rule made per day
-vs the plain 0.6 spread on the same days, labelled with its daily swing (std)
+"""draws assets/adverse.png (plus svg and dark) from results/adverse.json: what each rule made a day over plain 0.6
 
   python -m experiments.adverse
   python chart_adverse.py

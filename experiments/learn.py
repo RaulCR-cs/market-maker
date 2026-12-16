@@ -1,13 +1,8 @@
-"""can the bot pick its own markout multiple so the informed trader charge needs no tuning?
+"""can the bot pick its own markout multiple so there's nothing to tune?
 
-the bot runs an a/b test while it trades (learn=True in sim.py): 50 steps with the multiple a bit
-higher, 50 a bit lower, then it moves toward whichever block's fills made more.
-  1. plain 0.6 with a fixed multiple from 0 to 1.5 on seeds 5000 to 5149 (calm/wild). best
-     multiple gets picked here and never retuned.
-  2. test on seeds 0 to 999 in the three markets, each vs plain 0.6 on the same seed: the
-     picked fixed multiple, and the learner starting fresh at 0.5 every day.
-  3. bots that keep their multiple overnight. 25 bots, 40 days in a row each (same 1,000 test
-     seeds), starting at 0 or 1.5, learning step 0.1 or 0.02.
+it a/b tests while it trades (learn=True in sim.py): 50 steps a bit higher, 50 a bit lower, then
+moves toward whichever made more. compared with the best fixed multiple from seeds 5000 to 5149,
+then 25 bots run 40 days in a row each, keeping their multiple overnight.
 
   python -m experiments.learn     # about 10 minutes on 8 workers, writes results/learn.json
 """

@@ -1,16 +1,9 @@
 """does the textbook model catch up once its spread pays for the informed trader?
 
-avellaneda and stoikov (2008) lost to a plain 0.6 spread by 7 to 11 a day last time, since the
-paper has no informed trader and its spread came out too tight. two fixes:
-  constant   add a fixed amount to the textbook spread (as_extra in sim.py)
-  markout    check each fill a few steps later, see how far the price moved against us, add
-             twice the average cost per fill to the spread (markout in sim.py). no settings needed.
-the markout charge also goes on a plain fixed spread to see if it helps a simple rule.
-
-  1. pick every setting on seeds 5000 to 5149 (calm/wild market), once by best profit / risk
-     and once by most profit. those days aren't used again.
-  2. test on seeds 0 to 999 in the same three markets as experiments/avellaneda_stoikov.py,
-     each rule vs plain 0.6 on the same seed.
+avellaneda stoikov lost to a plain 0.6 spread by 7 to 11 a day last time because its spread was
+too tight. two fixes: add a fixed amount (as_extra), or check each fill a few steps later and
+charge for what it cost (markout). markout gets tried on a plain spread too. settings picked on
+seeds 5000 to 5149, tested on 0 to 999.
 
   python -m experiments.adverse     # about 5 minutes on 28 cores, writes results/adverse.json
 """

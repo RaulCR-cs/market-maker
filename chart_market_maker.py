@@ -1,11 +1,11 @@
 """draws assets/strategies.png and assets/widen.png (plus dark ones) from the saved results
 
-  python -m experiments.strategies            # writes out/strategies.json
-  python -m experiments.widen      # writes out/widen.json
-  python -m experiments.bursts      # writes out/bursts.json
-  python chart_market_maker.py    # writes the PNGs into assets/
+  python -m experiments.strategies
+  python -m experiments.widen
+  python -m experiments.bursts
+  python chart_market_maker.py
 
-plain svg, then playwright (pip install playwright, `playwright install chromium`) makes pngs, 400px wide at 3x
+needs playwright for the pngs
 """
 import json
 import pathlib
