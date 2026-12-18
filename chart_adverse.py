@@ -10,10 +10,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 THEMES = {
-    "light": dict(bg="#e0e2de", panel="#eceeea", ink="#0f0f12", ink2="#4c5157", grid="#d0d3ce",
-                  sea="#5f7a85", gold="#a7802f"),
-    "dark": dict(bg="#0f0f12", panel="#18191d", ink="#e0e2de", ink2="#9a9f9c", grid="#2a2c31",
-                 sea="#99adb6", gold="#c99a3c"),
+    "light": dict(bg="#efdfe3", panel="#f6ecee", ink="#240a13", ink2="#5e2d3a", grid="#e0c6cd",
+                  wine="#a3324f", gold="#a07820"),
+    "dark": dict(bg="#240a13", panel="#2e121b", ink="#efdfe3", ink2="#c49aa5", grid="#3d1b26",
+                 wine="#d66a89", gold="#c4952a"),
 }
 TITLES = {"wild brings informed traders": "calm and wild, more informed\ntraders when wild"}
 
@@ -31,9 +31,9 @@ def draw(t, path, **save):
         ax.axvline(0, color=t["ink2"], lw=1)
         for i, r in enumerate(rules):
             row = d["markets"][m][r]
-            color = t["gold"] if "markout" in r else t["sea"]
+            color = t["gold"] if "markout" in r else t["wine"]
             ax.errorbar(row["vs_fixed_06"], i, xerr=1.96 * row["se"], fmt="o", color=color, ms=7, capsize=3, lw=1.5)
-            ax.text(row["vs_fixed_06"], i - 0.3, f"{row['vs_fixed_06']:+.1f}, std {row['std']:.0f}".replace("-", "−"),
+            ax.text(row["vs_fixed_06"], i - 0.3, f"{row['vs_fixed_06']:+.1f}, swing {row['std']:.0f}".replace("-", "−"),
                     ha="center", fontsize=9, color=t["ink2"])
         ax.set_title(TITLES.get(m, m), fontsize=11, color=t["ink"], loc="left")
         ax.set_xlim(lo - 1, max(hi, 0) + 2)
@@ -46,7 +46,7 @@ def draw(t, path, **save):
     axes[0].set_yticks(range(len(rules)), rules, fontsize=9.5, color=t["ink"])
     axes[0].set_ylim(len(rules) - 0.5, -0.9)
     axes[1].set_xlabel(f"profit per day against the plain 0.6 spread on the same {d['days']:,} days "
-                       "(bars: 95% interval)\nstd: how much daily profit swings; plain 0.6 is 39 to 42", color=t["ink2"], fontsize=9)
+                       "(bars: 95% interval)\nswing: how much daily profit moves; plain 0.6 is 39 to 42", color=t["ink2"], fontsize=9)
     fig.suptitle("Charging for the informed trader: each rule against a plain 0.6 spread",
                  x=0.01, ha="left", fontsize=12, color=t["ink"])
     fig.tight_layout()

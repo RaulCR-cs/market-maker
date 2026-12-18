@@ -11,10 +11,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 THEMES = {
-    "light": dict(bg="#e0e2de", panel="#eceeea", ink="#0f0f12", ink2="#4c5157", grid="#d0d3ce",
-                  sea="#5f7a85", gold="#a7802f"),
-    "dark": dict(bg="#0f0f12", panel="#18191d", ink="#e0e2de", ink2="#9a9f9c", grid="#2a2c31",
-                 sea="#99adb6", gold="#c99a3c"),
+    "light": dict(bg="#efdfe3", panel="#f6ecee", ink="#240a13", ink2="#5e2d3a", grid="#e0c6cd",
+                  wine="#a3324f", gold="#a07820"),
+    "dark": dict(bg="#240a13", panel="#2e121b", ink="#efdfe3", ink2="#c49aa5", grid="#3d1b26",
+                 wine="#d66a89", gold="#c4952a"),
 }
 TITLES = {"wild brings informed traders": "calm and wild, more informed\ntraders when wild"}
 STEP = 0.02
@@ -29,7 +29,7 @@ def draw(t, path, **save):
     for ax, m in zip(axes, markets):
         ax.set_facecolor(t["panel"])
         ax.axhline(d["picked_c"], color=t["ink2"], lw=1, ls=(0, (4, 3)))
-        for start, color in ((0.0, t["sea"]), (1.5, t["gold"])):
+        for start, color in ((0.0, t["wine"]), (1.5, t["gold"])):
             k = d["bots_kept"][f"{m} | step {STEP} | start {start}"]
             ax.fill_between(days, k["c_p10"], k["c_p90"], color=color, alpha=0.18, lw=0)
             ax.plot(days, k["c_mean"], color=color, lw=2, label=f"starts at x{start:g}")
