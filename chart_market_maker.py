@@ -13,10 +13,10 @@ import pathlib
 import numpy as np
 
 THEMES = {
-    "light": dict(surface="#ffffff", ink="#191919", ink2="#666666", grid="#e7e7e7", base="#c2c2c2",
-                  series="#257de0", muted="#737373"),
-    "dark": dict(surface="#191919", ink="#efefef", ink2="#9c9c9c", grid="#303030", base="#474747",
-                 series="#338ced", muted="#8c8c8c"),
+    "light": dict(surface="#efdfe3", ink="#240a13", ink2="#5e2d3a", grid="#e0c6cd", base="#cfb2ba",
+                  wine="#a3324f", gold="#a07820"),
+    "dark": dict(surface="#240a13", ink="#efdfe3", ink2="#c49aa5", grid="#3d1b26", base="#5a3341",
+                 wine="#d66a89", gold="#c4952a"),
 }
 W, LEFT, RIGHT = 400, 16, 384
 FONT = "font-family=\"'Segoe UI', system-ui, -apple-system, sans-serif\""
@@ -79,8 +79,8 @@ def strategies_svg(data, t):
         cy = y0 + 15
         out.append(text(LEFT, y0, STRAT_LABELS.get(name, name), t, size=12, color="ink", halo=True))
         out.append(text(RIGHT, y0, f"lost money on {np.mean(f < 0):.0%} of days", t, size=11, anchor="end", halo=True))
-        out.append(f'<line x1="{x(p5):.2f}" x2="{x(p95):.2f}" y1="{cy}" y2="{cy}" stroke="{t["series"]}" stroke-width="2" stroke-linecap="round"/>')
-        out.append(f'<rect x="{x(p25):.2f}" y="{cy - 7}" width="{x(p75) - x(p25):.2f}" height="14" rx="4" fill="{t["series"]}"/>')
+        out.append(f'<line x1="{x(p5):.2f}" x2="{x(p95):.2f}" y1="{cy}" y2="{cy}" stroke="{t["wine"]}" stroke-width="2" stroke-linecap="round"/>')
+        out.append(f'<rect x="{x(p25):.2f}" y="{cy - 7}" width="{x(p75) - x(p25):.2f}" height="14" rx="4" fill="{t["wine"]}"/>')
         out.append(f'<line x1="{x(p50):.2f}" x2="{x(p50):.2f}" y1="{cy - 7}" y2="{cy + 7}" stroke="{t["surface"]}" stroke-width="2"/>')
     out.append(text(LEFT, bottom + 36, "Final profit for the day. The thick bar holds the middle half of the", t, size=11))
     out.append(text(LEFT, bottom + 51, "days, the thin line 90% of them, and the gap marks the median.", t, size=11))
@@ -116,7 +116,7 @@ def widen_svg(data, t):
         for key, label in VARIANTS:
             v = res[f"{base} {key}"]
             score = v["mean"] / v["std"]
-            fill = t["muted"] if key == "plain" else t["series"]
+            fill = t["wine"] if key == "plain" else t["gold"]
             w = x(score) - LAB
             rows_svg.append(text(LAB - 8, y + bar - 3, label, t, size=11, color="ink", anchor="end"))
             rows_svg.append(f'<path d="M{LAB},{y} H{LAB + w - 4:.2f} A4,4 0 0 1 {LAB + w:.2f},{y + 4} V{y + bar - 4} '
@@ -131,7 +131,7 @@ def widen_svg(data, t):
     out.append(text(x(0), bottom + 16, "0", t, size=11, anchor="middle"))
     out += rows_svg
     out.append(f'<line x1="{LAB}" x2="{LAB}" y1="{ticks_y0}" y2="{bottom}" stroke="{t["base"]}"/>')
-    out.append(text(LEFT, bottom + 36, "Gray bars never widen. A jump is a move in the estimated price.", t, size=11))
+    out.append(text(LEFT, bottom + 36, "Wine bars never widen. A jump is a move in the estimated price.", t, size=11))
     return wrap(t, out, bottom + 46)
 
 
@@ -147,9 +147,9 @@ def bursts_svg(data, t):
                  ["Profit divided by risk, 200 days each, before and after tripling",
                   "the spread for 20 steps after a price jump over 0.5."])
     ly = 80
-    out += [f'<circle cx="{LEFT + 5}" cy="{ly - 4}" r="4.5" fill="{t["muted"]}"/>',
+    out += [f'<circle cx="{LEFT + 5}" cy="{ly - 4}" r="4.5" fill="{t["wine"]}"/>',
             text(LEFT + 14, ly, "Never widen", t),
-            f'<circle cx="{LEFT + 105}" cy="{ly - 4}" r="4.5" fill="{t["series"]}"/>',
+            f'<circle cx="{LEFT + 105}" cy="{ly - 4}" r="4.5" fill="{t["gold"]}"/>',
             text(LEFT + 114, ly, "Triple after a jump", t)]
     y = 106
     top = y
@@ -161,10 +161,10 @@ def bursts_svg(data, t):
             a, b = pr(m[market][f"{base} plain"]), pr(m[market][f"{base} x3 after >0.5"])
             rows.append(text(LAB - 10, y + 4, label, t, size=11, color="ink", anchor="end"))
             rows.append(f'<line x1="{x(a):.2f}" x2="{x(b):.2f}" y1="{y}" y2="{y}" stroke="{t["base"]}" stroke-width="2"/>')
-            rows.append(f'<circle cx="{x(a):.2f}" cy="{y}" r="4.5" fill="{t["muted"]}" stroke="{t["surface"]}" stroke-width="2"/>')
-            rows.append(f'<circle cx="{x(b):.2f}" cy="{y}" r="4.5" fill="{t["series"]}" stroke="{t["surface"]}" stroke-width="2"/>')
+            rows.append(f'<circle cx="{x(a):.2f}" cy="{y}" r="4.5" fill="{t["wine"]}" stroke="{t["surface"]}" stroke-width="2"/>')
+            rows.append(f'<circle cx="{x(b):.2f}" cy="{y}" r="4.5" fill="{t["gold"]}" stroke="{t["surface"]}" stroke-width="2"/>')
             lx, anchor = (x(b) + 9, None) if b >= a else (x(b) - 9, "end")
-            rows.append(text(lx, y + 4, f"{b:.2f}", t, size=11, color="ink", weight=600, anchor=anchor))
+            rows.append(text(lx, y + 4, f"{a:.2f} to {b:.2f}", t, size=11, color="ink", weight=600, anchor=anchor, halo=True))
             y += 22
         y += 10
     bottom = y - 14
