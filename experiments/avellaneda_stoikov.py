@@ -5,10 +5,9 @@ then tested on 0 to 999 in three markets against the best fixed spreads from FIN
 widen only rule. the paper has no informed trader, this sim does. the 0.6 spread with 3 times the
 skew is there to see what selling stock off harder costs on its own.
 
-  python -m experiments.avellaneda_stoikov      # about 2 minutes, writes out/as.json
+  python -m experiments.avellaneda_stoikov      # about 2 minutes, writes results/as.json
 """
 import json
-import os
 
 import numpy as np
 
@@ -67,10 +66,9 @@ def main():
         width = np.mean([run(2000, 0.6, 0.05, s, trace=True, as_gamma=g, as_tau=tau, **mkw)[2]["spread"].mean() for s in TEST])
         out.setdefault("as_spread", {})[market] = float(width)
         print(f"  average Avellaneda-Stoikov spread {width:.2f}")
-    os.makedirs("out", exist_ok=True)
-    with open("out/as.json", "w") as fh:
+    with open("results/as.json", "w") as fh:
         json.dump(out, fh, indent=1)
-    print("\nsaved out/as.json")
+    print("\nsaved results/as.json")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""draws assets/as.png from out/as.json: average profit per day for each rule in each market
+"""draws assets/as.png from results/as.json: average profit per day for each rule in each market
 
   python -m experiments.avellaneda_stoikov
   python chart_as.py
@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 
 BG, PANEL, INK, INK2, WINE, GOLD, GRID = "#efdfe3", "#f6ecee", "#240a13", "#5e2d3a", "#a3324f", "#a07820", "#e0c6cd"
 
-d = json.load(open("out/as.json"))
+d = json.load(open("results/as.json"))
 markets = list(d["markets"])
 rules = list(d["markets"][markets[0]])
 labels = [r.replace(" (gamma", "\n(gamma") for r in rules]

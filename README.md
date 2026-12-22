@@ -24,6 +24,7 @@ That writes `out/pnl.png`: profit and inventory for 3 strategies.
 - `python -m experiments.adverse` makes the textbook spread pay for the trader who knows the real price.
 - `python -m experiments.learn` lets the bot learn that charge by itself while it trades.
 - `python -m experiments.seed_blocks` checks how much a 150 day result moves from one block of days to the next.
+- `python readme_numbers.py` prints every result quoted on this page, worked out from the saved files. The tests fail if one stops matching.
 - The `chart_*.py` scripts redraw the charts from the saved results (needs Playwright).
 - Tests: `python -m unittest discover -s tests -t .`
 
@@ -32,7 +33,7 @@ That writes `out/pnl.png`: profit and inventory for 3 strategies.
   <img alt="Profit after each of 200 simulated days for seven spread settings" src="assets/strategies.png" width="600">
 </picture>
 
-Over 200 simulated days, a tight 0.2 spread lost money on about 70% of days. Spreads from 0.6 to 1.0 did best, making 40 to 44 a day and losing money on 13 to 16% of days. Nudging both prices to sell off whatever the bot's holding cut the risk about 4 times. Full numbers are in FINDINGS.md.
+Over 200 simulated days, a tight 0.2 spread lost money on about 70% of days. Spreads from 0.6 to 1.0 did best, making 41 to 44 a day and losing money on 13 to 16% of days. Nudging both prices to sell off whatever the bot's holding cut the risk about 4 times. Full numbers are in FINDINGS.md.
 
 Widening the spread for 20 steps after a big price jump, same 200 days:
 
@@ -68,15 +69,16 @@ Last, I let the bot work out how much to charge by itself. It charges a bit more
 
 ## Project layout
 ```
-sim.py           the market and the bot: price, traders, quoting rules
-experiments/     one script per question, run from this folder with python -m
-chart_*.py       draw the README charts from saved results
-results/         small saved results (JSON)
-tests/           unit tests, run on every push
-assets/          banner and charts
-FINDINGS.md      what each experiment found, in order
+sim.py              the market and the bot: price, traders, quoting rules
+experiments/        one script per question, run from this folder with python -m
+chart_*.py          draw the README charts from saved results
+readme_numbers.py   prints the results quoted here
+results/            saved results (JSON), where the numbers on this page come from
+tests/              unit tests, run on every push
+assets/             banner and charts
+FINDINGS.md         what each experiment found, in order
 ```
-Experiment output goes to out/, which isn't committed.
+Everything else an experiment writes goes to out/, which isn't committed.
 
 ## Next steps
 - [x] Add a strategy that widens the spread after a big move. It only helps when the spread is too tight (see FINDINGS.md).

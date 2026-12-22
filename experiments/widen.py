@@ -3,7 +3,7 @@
 same 200 days as experiments/strategies.py. for each base spread: plain vs widen x2 / x3 for
 20 steps after a big jump in our price estimate.
 
-  python -m experiments.widen     # prints a table, saves out/widen.png
+  python -m experiments.widen     # prints a table, saves out/widen.png and results/widen.json
 """
 import os
 import numpy as np
@@ -34,7 +34,7 @@ for label, base, widen, thr in CONFIGS:
 os.makedirs("out", exist_ok=True)
 # mean and std of final profit per strategy, for chart_market_maker.py (draws assets/widen.png)
 import json
-with open("out/widen.json", "w") as fh:
+with open("results/widen.json", "w") as fh:
     json.dump({"days": len(SEEDS), "results": {k: {"mean": float(v.mean()), "std": float(v.std())} for k, v in results.items()}}, fh)
 fig, ax = plt.subplots(figsize=(9, 4.5))
 bases = (0.4, 0.6, 1.0)

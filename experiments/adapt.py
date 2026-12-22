@@ -4,7 +4,7 @@ four rules (plain, triple on jump, adaptive, widen only) at spreads 0.4, 0.6 and
 and a calm/wild market, 1,000 days each. settings were picked on seeds 5000 to 5149 only, and each
 rule is compared with plain on the same seed so the day's luck cancels out.
 
-  python -m experiments.adapt     # prints a table, writes out/adapt.json and out/adapt_day.json
+  python -m experiments.adapt     # prints a table, writes results/adapt.json and out/adapt_day.json
 """
 import json
 import os
@@ -54,9 +54,9 @@ for market, bursts in (("steady", False), ("bursts", True)):
     out["markets"][market] = rows
 
 os.makedirs("out", exist_ok=True)
-with open("out/adapt.json", "w") as fh:
+with open("results/adapt.json", "w") as fh:
     json.dump(out, fh, indent=1)
-print("\nsaved out/adapt.json")
+print("\nsaved results/adapt.json")
 
 # one example day for the chart: spread 1.0, calm and wild market, adaptive rule
 DAY_SEED = 3

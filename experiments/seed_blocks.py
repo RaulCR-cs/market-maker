@@ -3,8 +3,9 @@
 compares x0.25 markout on the 0.6 spread with plain 0.6 (calm/wild) on nine blocks of 150 days.
 both rules get the same days, so what moves is the rule and not the day's luck.
 
-  python -m experiments.seed_blocks     # about a minute on 8 workers
+  python -m experiments.seed_blocks     # about a minute on 8 workers, writes results/seed_blocks.json
 """
+import json
 import os
 from concurrent.futures import ProcessPoolExecutor
 
@@ -22,10 +23,15 @@ def gain(seed):
 
 
 def main():
+    blocks = []
     with ProcessPoolExecutor(min(8, os.cpu_count())) as pool:
         for start in STARTS:
             d = np.array(list(pool.map(gain, range(start, start + 150), chunksize=10)))
-            print(f"seeds {start} to {start + 149}: gain {d.mean():+5.1f} a day (se {d.std() / len(d) ** 0.5:.1f})")
+            blocks.append({"start": start, "days": len(d), "gain": float(d.mean()), "se": float(d.std() / len(d) ** 0.5)})
+            print(f"seeds {start} to {start + 149}: gain {blocks[-1]['gain']:+5.1f} a day (se {blocks[-1]['se']:.1f})")
+    with open("results/seed_blocks.json", "w") as fh:
+        json.dump({"blocks": blocks}, fh, indent=1)
+    print("saved results/seed_blocks.json")
 
 
 if __name__ == "__main__":

@@ -3,10 +3,9 @@
 same 200 days and skew as experiments/widen.py, run in the steady market (step 0.2) and with
 bursts (calm 0.1, wild 0.4, same average variance). each widening run vs plain on the same seed.
 
-  python -m experiments.bursts     # prints a table, writes out/bursts.json
+  python -m experiments.bursts     # prints a table, writes results/bursts.json
 """
 import json
-import os
 
 import numpy as np
 
@@ -38,7 +37,6 @@ for market, bursts in (("steady", False), ("bursts", True)):
                   f"{r['diff']:+9.1f} {r['diff_se']:5.1f}")
     out["markets"][market] = rows
 
-os.makedirs("out", exist_ok=True)
-with open("out/bursts.json", "w") as fh:
+with open("results/bursts.json", "w") as fh:
     json.dump(out, fh, indent=1)
-print("\nsaved out/bursts.json")
+print("\nsaved results/bursts.json")

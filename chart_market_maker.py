@@ -191,9 +191,9 @@ def render(svgs):
 
 def main():
     assets = pathlib.Path("assets"); assets.mkdir(exist_ok=True)
-    strat = json.loads(pathlib.Path("out/strategies.json").read_text())
-    widen = json.loads(pathlib.Path("out/widen.json").read_text())
-    bursts = json.loads(pathlib.Path("out/bursts.json").read_text())
+    strat = json.loads(pathlib.Path("results/strategies.json").read_text())
+    widen = json.loads(pathlib.Path("results/widen.json").read_text())
+    bursts = json.loads(pathlib.Path("results/bursts.json").read_text())
     svgs = {}
     for mode, t in THEMES.items():
         sfx = "" if mode == "light" else "-dark"
