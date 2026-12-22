@@ -55,6 +55,6 @@ def draw(t, path, **save):
     print("saved", path)
 
 
-draw(THEMES["light"], "assets/adverse.svg")
+draw(THEMES["light"], "assets/adverse.svg", metadata=dict.fromkeys(["Creator", "Date", "Format", "Type"]))
 draw(THEMES["light"], "assets/adverse.png", dpi=150)
 draw(THEMES["dark"], "assets/adverse-dark.png", dpi=150)
