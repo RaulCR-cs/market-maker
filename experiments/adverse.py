@@ -1,9 +1,9 @@
 """does the textbook model catch up once its spread pays for the informed trader?
 
-avellaneda stoikov lost to a plain 0.6 spread by 7 to 11 a day last time because its spread was
-too tight. two fixes: add a fixed amount (as_extra), or check each fill a few steps later and
-charge for what it cost (markout). markout gets tried on a plain spread too. settings picked on
-seeds 5000 to 5149, tested on 0 to 999.
+avellaneda stoikov lost to a plain 0.6 spread by 11 to 12 a day last time. the paper has no trader
+who knows the real price, so this adds a charge for them. two ways: add a fixed amount (as_extra),
+or check each fill a few steps later and charge for what it cost (markout). markout gets tried on
+a plain spread too. settings picked on seeds 5000 to 5149, tested on 0 to 999.
 
   python -m experiments.adverse     # about 5 minutes on 28 cores, writes results/adverse.json
 """
@@ -22,7 +22,7 @@ MARKETS = {
     "wild brings informed traders": dict(bursts=True, informed_wild=0.30),
 }
 GRIDS = {
-    "textbook": [dict(as_gamma=0.5, as_tau=10)],                      # tuned last time, kept as is
+    "textbook": [dict(as_gamma=0.2, as_tau=50)],                      # picked by avellaneda_stoikov.py
     "textbook + constant": [dict(as_gamma=g, as_tau=10, as_extra=e)
                             for g in (0.2, 0.5, 1.0) for e in (0.1, 0.2, 0.3, 0.4)],
     "textbook + markout": [dict(as_gamma=g, as_tau=10, markout=m, markout_c=c)

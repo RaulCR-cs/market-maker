@@ -2,7 +2,8 @@
 
 avellaneda and stoikov (2008), see as_gamma in sim.py. gamma and tau picked on seeds 5000 to 5149,
 then tested on 0 to 999 in three markets against the best fixed spreads from FINDINGS.md and the
-widen only rule. the paper has no informed trader, this sim does.
+widen only rule. the paper has no informed trader, this sim does. the 0.6 spread with 3 times the
+skew is there to see what selling stock off harder costs on its own.
 
   python -m experiments.avellaneda_stoikov      # about 2 minutes, writes out/as.json
 """
@@ -42,6 +43,7 @@ def main():
         "fixed 0.6": dict(spread=0.6),
         "fixed 1.0": dict(spread=1.0),
         "widen only 1.0": dict(spread=1.0, adapt=True, lo=1.0, hi=3.0),
+        "0.6, sells stock off 3x harder": dict(spread=0.6, skew=0.15),
         f"Avellaneda-Stoikov (gamma {g}, tau {tau})": dict(as_gamma=g, as_tau=tau),
     }
     out = {"picked": {"gamma": g, "tau": tau},
@@ -62,6 +64,9 @@ def main():
             print(f"  {name:36s} mean {r['mean']:6.1f}  std {r['std']:5.1f}  profit/risk {r['mean'] / r['std']:.2f}  "
                   f"losing {r['losing']:4d}  vs fixed 0.6 {r['vs_fixed_06']:+6.1f} (se {r['se']:.1f})")
         out["markets"][market] = rows
+        width = np.mean([run(2000, 0.6, 0.05, s, trace=True, as_gamma=g, as_tau=tau, **mkw)[2]["spread"].mean() for s in TEST])
+        out.setdefault("as_spread", {})[market] = float(width)
+        print(f"  average Avellaneda-Stoikov spread {width:.2f}")
     os.makedirs("out", exist_ok=True)
     with open("out/as.json", "w") as fh:
         json.dump(out, fh, indent=1)

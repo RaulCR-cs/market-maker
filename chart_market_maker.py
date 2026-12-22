@@ -52,6 +52,7 @@ STRAT_LABELS = {
     "0.2 + skew": "Spread 0.2 with skew",
     "0.4 + skew": "Spread 0.4 with skew",
     "0.6 + skew": "Spread 0.6 with skew",
+    "0.8 + skew": "Spread 0.8 with skew",
     "1.0 + skew": "Spread 1.0 with skew",
     "1.5 + skew": "Spread 1.5 with skew",
 }

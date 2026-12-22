@@ -43,7 +43,8 @@ def draw(t, path, **save):
         ax.tick_params(colors=t["ink2"], labelsize=9, length=0)
     axes[0].set_ylabel("markout multiple at the end of the day", color=t["ink2"], fontsize=9)
     axes[0].text(1.8, d["picked_c"] + 0.04, f"best fixed multiple on the tuning days, x{d['picked_c']:g}",
-                 ha="left", va="bottom", fontsize=8.5, color=t["ink2"])
+                 ha="left", va="bottom", fontsize=8.5, color=t["ink2"],
+                 bbox=dict(facecolor=t["panel"], edgecolor="none", alpha=0.8, pad=1))
     axes[0].legend(frameon=False, fontsize=9, labelcolor=t["ink"], loc="upper right", bbox_to_anchor=(1, 0.93))
     axes[1].set_xlabel(f"trading day ({d['bots']} bots per line, each keeps its multiple overnight and moves it "
                        f"{STEP:g} a round; band: middle 80% of bots)", color=t["ink2"], fontsize=9)

@@ -36,7 +36,7 @@ def draw(t, path, **save):
             ax.text(row["vs_fixed_06"], i - 0.3, f"{row['vs_fixed_06']:+.1f}, swing {row['std']:.0f}".replace("-", "−"),
                     ha="center", fontsize=9, color=t["ink2"])
         ax.set_title(TITLES.get(m, m), fontsize=11, color=t["ink"], loc="left")
-        ax.set_xlim(lo - 1, max(hi, 0) + 2)
+        ax.set_xlim(lo - 4, max(hi, 0) + 4)
         ax.grid(axis="x", color=t["grid"], lw=0.8)
         ax.set_axisbelow(True)
         for s in ("top", "right", "left"):
@@ -46,7 +46,7 @@ def draw(t, path, **save):
     axes[0].set_yticks(range(len(rules)), rules, fontsize=9.5, color=t["ink"])
     axes[0].set_ylim(len(rules) - 0.5, -0.9)
     axes[1].set_xlabel(f"profit per day against the plain 0.6 spread on the same {d['days']:,} days "
-                       "(bars: 95% interval)\nswing: how much daily profit moves; plain 0.6 is 39 to 42", color=t["ink2"], fontsize=9)
+                       "(bars: 95% interval)\nswing: how much daily profit moves; plain 0.6 is 40 to 42", color=t["ink2"], fontsize=9)
     fig.suptitle("Charging for the informed trader: each rule against a plain 0.6 spread",
                  x=0.01, ha="left", fontsize=12, color=t["ink"])
     fig.tight_layout()

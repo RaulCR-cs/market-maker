@@ -8,9 +8,23 @@ from sim import run
 
 class Sim(unittest.TestCase):
     def test_old_results_still_reproduce(self):
-        # seed 1 final profit from before the adaptive and avellaneda stoikov options existed
-        self.assertAlmostEqual(run(2000, 0.6, 0.05, 1)[0][-1], 91.9936068041983, places=6)
-        self.assertAlmostEqual(run(2000, 0.6, 0.05, 1, bursts=True)[0][-1], 97.7483, places=3)
+        # seed 1 final profit since each day's luck gets drawn up front (22 Dec)
+        self.assertAlmostEqual(run(2000, 0.6, 0.05, 1)[0][-1], 57.631774517048115, places=6)
+        self.assertAlmostEqual(run(2000, 0.6, 0.05, 1, bursts=True)[0][-1], 126.95692730543297, places=6)
+
+    def test_every_rule_faces_the_same_day(self):
+        # one seed is one day: same price, same wild stretches, whatever the bot quotes
+        rules = [dict(spread=0.2), dict(spread=1.5), dict(spread=0.6, widen=3.0), dict(spread=0.6, adapt=True),
+                 dict(spread=0.6, markout=20), dict(spread=0.6, markout=20, learn=True), dict(spread=0, as_gamma=0.5)]
+        for bursts in (False, True):
+            days = [run(2000, skew=0.05, seed=5, bursts=bursts, trace=True, **r)[2] for r in rules]
+            for day in days[1:]:
+                np.testing.assert_array_equal(day["true"], days[0]["true"])
+                np.testing.assert_array_equal(day["wild"], days[0]["wild"])
+
+    def test_a_longer_day_starts_the_same(self):
+        short, long = (run(n, 0.6, 0.05, 5, trace=True)[2]["true"] for n in (500, 2000))
+        np.testing.assert_array_equal(short, long[:500])
 
     def test_profit_is_cash_plus_inventory(self):
         pnl, inv = run(500, 0.6, 0.05, 3)

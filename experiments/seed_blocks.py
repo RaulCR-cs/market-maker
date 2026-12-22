@@ -1,8 +1,7 @@
 """how much does a gain measured on 150 days move from one block of days to the next?
 
-x0.25 markout on the 0.6 spread made +6.1 a day over plain 0.6 on the tuning days (seeds 5000
-to 5149) and nothing on the test days. this reruns that comparison (calm/wild) on nine blocks
-of 150 days.
+compares x0.25 markout on the 0.6 spread with plain 0.6 (calm/wild) on nine blocks of 150 days.
+both rules get the same days, so what moves is the rule and not the day's luck.
 
   python -m experiments.seed_blocks     # about a minute on 8 workers
 """

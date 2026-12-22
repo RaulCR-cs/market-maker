@@ -8,7 +8,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from sim import run
 
-STRATS = {"0.2, no skew": (0.2, 0.0), "0.2 + skew": (0.2, 0.05), "0.4 + skew": (0.4, 0.05), "0.6 + skew": (0.6, 0.05), "1.0 + skew": (1.0, 0.05), "1.5 + skew": (1.5, 0.05)}
+STRATS = {"0.2, no skew": (0.2, 0.0), "0.2 + skew": (0.2, 0.05), "0.4 + skew": (0.4, 0.05), "0.6 + skew": (0.6, 0.05), "0.8 + skew": (0.8, 0.05), "1.0 + skew": (1.0, 0.05), "1.5 + skew": (1.5, 0.05)}
 SEEDS = range(200)
 
 results = {}

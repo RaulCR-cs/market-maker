@@ -28,8 +28,12 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
     markout > 0: check each fill markout steps later, add markout_c * 2 * avg cost per fill to the spread.
     learn=True: a/b test markout_c during the day and nudge it toward whichever side made more.
         needs markout <= 2 * learn_block.
-    trace=True also returns spread, true price, estimate and wild flag per step."""
-    rng = np.random.default_rng(seed)
+    trace=True also returns spread, true price, estimate and wild flag per step.
+
+    the day's luck is drawn up front, the same amount every step, so one seed gives the same price
+    path and the same traders walking past whatever the bot quotes."""
+    luck = np.random.default_rng([seed, 0]).random((steps, 4)).tolist()
+    noise = np.random.default_rng([seed, 1]).standard_normal((steps, 2)).tolist()
     true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0; wild = False
     f_var = s_var = 0.0; n = 0; mult = 1.0               # running averages of squared moves
     pnl, invs = [], []
@@ -37,12 +41,14 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
     c = markout_c; score = {}                            # learned multiple, profit by (round, arm)
     tr = {"spread": [], "wild": [], "true": [], "est": [], "adverse": [], "c": []} if trace else None
     for t in range(steps):
+        u_wild, u_noise, u_side, u_informed = luck[t]
+        z_price, z_est = noise[t]
         if bursts:
-            wild = (rng.random() >= 1 / 50) if wild else (rng.random() < 1 / 200)
+            wild = (u_wild >= 1 / 50) if wild else (u_wild < 1 / 200)
             step_vol = 0.4 if wild else 0.1
         else:
             step_vol = vol
-        true += rng.normal(0, step_vol)
+        true += step_vol * z_price
         prev_est = est
         cur = (spread * widen if wide_left > 0 else spread) * mult
         wide_left = max(wide_left - 1, 0)
@@ -62,14 +68,14 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         bid, ask = mid - cur / 2, mid + cur / 2
         new = []                                         # our fills this step, +1 bought, -1 sold
         # noise traders: fewer show up when our spread is wide (they shop around)
-        if rng.random() < noise_prob * np.exp(-cur / sensitivity):
-            side = -1 if rng.random() < 0.5 else 1       # -1: they buy from us, +1: they sell to us
+        if u_noise < noise_prob * np.exp(-cur / sensitivity):
+            side = -1 if u_side < 0.5 else 1       # -1: they buy from us, +1: they sell to us
             cash += ask if side < 0 else -bid; inv += side; new.append(side)
         p_inf = informed_wild if (wild and informed_wild is not None) else informed_prob
-        if rng.random() < p_inf:                         # informed trader picks us off
+        if u_informed < p_inf:                           # informed trader picks us off
             if true > ask: cash += ask; inv -= 1; est += 0.5 * (true - est); new.append(-1)
             elif true < bid: cash -= bid; inv += 1; est += 0.5 * (true - est); new.append(1)
-        est += 0.05 * (true - est) + rng.normal(0, 0.05)
+        est += 0.05 * (true - est) + 0.05 * z_est
         if markout:
             fills += [(t + markout, side, mid, bid if side > 0 else ask, rnd, arm) for side in new]
             while fills and fills[0][0] <= t:            # fills old enough to check
