@@ -23,6 +23,8 @@ That writes `out/pnl.png`: profit and inventory for 3 strategies.
 - `python -m experiments.avellaneda_stoikov` tests the Avellaneda and Stoikov (2008) model against my spreads (1,000 days).
 - `python -m experiments.adverse` makes the textbook spread pay for the trader who knows the real price.
 - `python -m experiments.learn` lets the bot learn that charge by itself while it trades.
+- `python -m experiments.feedback` checks if that charge pushes itself up.
+- `python -m experiments.learn_spread` lets the bot tune its spread too.
 - `python -m experiments.seed_blocks` checks how much a 150 day result moves from one block of days to the next.
 - `python readme_numbers.py` prints every result quoted on this page, worked out from the saved files. The tests fail if one stops matching.
 - The `chart_*.py` scripts redraw the charts from the saved results (needs Playwright).
@@ -67,6 +69,10 @@ Last, I let the bot work out how much to charge by itself. It charges a bit more
   <img alt="How much of its losses the bot charges back, over 40 trading days, for bots starting at 0 and at 1.5, in three markets" src="assets/learn.png" width="700">
 </picture>
 
+Does the charge feed on itself? Yes. Charging makes the spread wider, so fewer random traders show up and more of the ones left know the real price. Each trade then loses more and the charge goes up again. On a 0.6 spread, charging the full loss more than doubled the loss per trade (0.19 to 0.41), and the spread ended up at 1.43 instead of about 1. It does stop climbing there, though.
+
+Can it tune the spread too? Sort of. The best fixed spread turns out to be 0.7, not 0.6, though anything from 0.6 to 0.8 is within about 3 a day of it. Taking small steps, bots that started at 0.3 and at 1.0 both ended up around 0.7 or 0.8. They never stop testing and drifting though, so they made 2 to 4 a day less than leaving it at 0.6. Tuning the spread and the charge together was worse, 7 to 11 a day less.
+
 ## Project layout
 ```
 sim.py              the market and the bot: price, traders, quoting rules
@@ -90,6 +96,6 @@ Everything else an experiment writes goes to out/, which isn't committed.
 - [x] Make the textbook spread pay for trades with that trader. Tuned for profit it catches up, but its daily profit swings 18% to 37% more (see FINDINGS.md).
 - [x] Let the bot learn that charge as it trades. It gets close in about 40 days, but on the 0.6 spread the charge is worth 1.8 a day at most (see FINDINGS.md).
 - [x] Give every rule the exact same simulated days and rerun everything
-- [ ] Check if that charge pushes itself higher on a fixed spread
+- [x] Check if that charge pushes itself higher on a fixed spread. It does (Dec 23).
 - [x] Retune the earlier winners on 3,000 days instead of 150. The main results held, though some settings and numbers moved a little.
-- [ ] Let the learner tune the spread too and see if it finds 0.6 starting from 0.3 or 1.0
+- [x] Let the learner tune the spread too and see if it finds 0.6 starting from 0.3 or 1.0. It gets close but makes less than a fixed 0.6 (Dec 23).

@@ -16,7 +16,8 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         adapt=False, fast=0.05, slow=0.002, lo=0.5, hi=3.0, trace=False,
         informed_wild=None, as_gamma=None, as_tau=50, as_k=4.0, as_extra=0.0,
         markout=0, markout_c=1.0, markout_w=0.02,
-        learn=False, learn_block=50, learn_delta=0.25, learn_step=0.1, learn_max=2.0):
+        learn=False, learn_block=50, learn_delta=0.25, learn_step=0.1, learn_max=2.0,
+        learn_spread=False, spread_delta=0.1, spread_step=0.05, spread_min=0.05, spread_max=2.0):
     """widen > 1: after our estimate jumps more than big_move, multiply the spread by widen for
     cooldown steps (a jump usually means the informed trader just hit us).
 
@@ -28,6 +29,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
     markout > 0: check each fill markout steps later, add markout_c * 2 * avg cost per fill to the spread.
     learn=True: a/b test markout_c during the day and nudge it toward whichever side made more.
         needs markout <= 2 * learn_block.
+    learn_spread=True: the same test on the spread. with learn=True too, they take turns.
     trace=True also returns spread, true price, estimate and wild flag per step.
 
     the day's luck is drawn up front, the same amount every step, so one seed gives the same price
@@ -38,8 +40,9 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
     f_var = s_var = 0.0; n = 0; mult = 1.0               # running averages of squared moves
     pnl, invs = [], []
     fills = []; adv = 0.0; n_adv = 0                     # fills waiting to be checked, cost per fill
-    c = markout_c; score = {}                            # learned multiple, profit by (round, arm)
-    tr = {"spread": [], "wild": [], "true": [], "est": [], "adverse": [], "c": []} if trace else None
+    c = markout_c; s = spread; score = {}                # learned charge and spread, profit by (round, arm)
+    testing = lambda r: "spread" if learn_spread and not (learn and r % 2) else "charge"
+    tr = {"spread": [], "wild": [], "true": [], "est": [], "adverse": [], "c": [], "s": []} if trace else None
     for t in range(steps):
         u_wild, u_noise, u_side, u_informed = luck[t]
         z_price, z_est = noise[t]
@@ -50,7 +53,18 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
             step_vol = vol
         true += step_vol * z_price
         prev_est = est
-        cur = (spread * widen if wide_left > 0 else spread) * mult
+        s_now, c_now, rnd, arm = s, markout_c, 0, 0
+        if learn or learn_spread:                        # which side of the A/B test this block is
+            block = t // learn_block; rnd = block // 2
+            turn = rnd // 2 if learn and learn_spread else rnd
+            arm = (1 if turn % 2 == 0 else -1) * (1 if block % 2 == 0 else -1)
+            if learn:
+                c_now = c
+            if testing(rnd) == "spread":
+                s_now = max(s + arm * spread_delta, 0.0)
+            else:
+                c_now = max(c + arm * learn_delta, 0.0)
+        cur = (s_now * widen if wide_left > 0 else s_now) * mult
         wide_left = max(wide_left - 1, 0)
         mid = est - skew * inv                           # lean quotes against inventory
         if as_gamma:                                     # avellaneda stoikov quotes
@@ -58,11 +72,6 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
             lean = as_gamma * v * as_tau
             cur = lean + 2 / as_gamma * np.log(1 + as_gamma / as_k) + as_extra
             mid = est - lean * inv
-        c_now, rnd, arm = markout_c, 0, 0
-        if learn:                                        # which side of the A/B test this block is
-            block = t // learn_block; rnd = block // 2
-            arm = (1 if rnd % 2 == 0 else -1) * (1 if block % 2 == 0 else -1)
-            c_now = max(c + arm * learn_delta, 0.0)
         if markout and n_adv:                            # charge for getting picked off
             cur += 2 * c_now * max(adv / (1 - (1 - markout_w) ** n_adv), 0.0)
         bid, ask = mid - cur / 2, mid + cur / 2
@@ -82,11 +91,14 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
                 _, side, m, price, r, a = fills.pop(0)
                 n_adv += 1
                 adv += markout_w * (side * (m - est) - adv)
-                if learn:                                # what this fill made, marked at our estimate
+                if learn or learn_spread:                # what this fill made, marked at our estimate
                     score[r, a] = score.get((r, a), 0.0) + side * (est - price)
-        if learn and (t + 1) % (2 * learn_block) == 0 and rnd > 0:
-            diff = score.pop((rnd - 1, 1), 0.0) - score.pop((rnd - 1, -1), 0.0)
-            c = min(max(c + learn_step * np.sign(diff), 0.0), learn_max)   # last round is fully checked
+        if (learn or learn_spread) and (t + 1) % (2 * learn_block) == 0 and rnd > 0:
+            diff = score.pop((rnd - 1, 1), 0.0) - score.pop((rnd - 1, -1), 0.0)   # last round is fully checked
+            if testing(rnd - 1) == "spread":
+                s = min(max(s + spread_step * np.sign(diff), spread_min), spread_max)
+            else:
+                c = min(max(c + learn_step * np.sign(diff), 0.0), learn_max)
         if widen > 1 and abs(est - prev_est) > big_move:
             wide_left = cooldown                         # big move: back off for a while
         if adapt or as_gamma:                            # how busy has our estimate been lately?
@@ -99,7 +111,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         if trace:
             tr["spread"].append(cur); tr["wild"].append(wild); tr["true"].append(true); tr["est"].append(est)
             tr["adverse"].append(adv / (1 - (1 - markout_w) ** n_adv) if n_adv else 0.0)
-            tr["c"].append(c)
+            tr["c"].append(c); tr["s"].append(s)
         pnl.append(cash + inv * true); invs.append(inv)
     if trace:
         return np.array(pnl), np.array(invs), {k: np.array(v) for k, v in tr.items()}

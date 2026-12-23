@@ -79,6 +79,32 @@ def quotes():
         f"{whole(min(worth))} to {max(worth):.1f} a day,",
         f"It only paid at the 1.0 spread with wild stretches ({wild_long['1.0 adaptive']['diff']:+.1f} a day,",
         f"the charge is worth {max(worth):.1f} a day at most",
+        *new_quotes(),
+    ]
+
+
+def small_steps(both):
+    """the spread learner with the smaller step: one row per market and starting spread"""
+    name = "spread and charge" if both else "spread"
+    return [r for k, r in load("learn_spread")["learned"].items() if f"| {name} | step 0.02 |" in k]
+
+
+def both_ways(both):
+    """every spread learner row, both step sizes"""
+    name = "spread and charge" if both else "spread"
+    return [r for k, r in load("learn_spread")["learned"].items() if f"| {name} | step" in k]
+
+
+def new_quotes():
+    loop = load("feedback")["markets"]["steady"]
+    none, full = loop["0.0"], loop["1.0"]
+    best = load("learn_spread")["fixed"]["steady"]["best"]
+    return [
+        f"more than doubled the loss per trade ({none['cost']:.2f} to {full['cost']:.2f})",
+        f"the spread ended up at {full['spread']:.2f} instead of about {0.6 + 2 * none['cost']:.0f}",
+        f"The best fixed spread turns out to be {best}",
+        f"made {span([-r['late_vs_fixed_06'] for r in small_steps(False)])} a day less than leaving it at 0.6",
+        f"{span([-r['late_vs_fixed_06'] for r in both_ways(True)])} a day less",
     ]
 
 
@@ -107,6 +133,16 @@ def claims():
          all(b["late_vs_fixed_06"] < worth[name.split(" | ")[0]] for name, b in learn["bots_kept"].items())),
         ("150 days can't tell apart settings closer than about 2.5 a day",
          2 <= 2 * mean([b["se"] for b in blocks]) <= 3),
+        ("charging the full loss more than doubled the loss per trade",
+         all(m["1.0"]["cost"] > 2 * m["0.0"]["cost"] for m in load("feedback")["markets"].values())),
+        ("the full charge levels off and 1.5 times is still creeping up",
+         load("feedback")["long_day"]["1.0"][3] < 1.03 * load("feedback")["long_day"]["1.0"][1]
+         and load("feedback")["long_day"]["1.5"][3] > 1.1 * load("feedback")["long_day"]["1.5"][1]),
+        ("anything from 0.6 to 0.8 is within about 3 a day of the best",
+         all(max(f["mean"].values()) - min(f["mean"][s] for s in ("0.6", "0.7", "0.8")) <= 3.5
+             for f in load("learn_spread")["fixed"].values())),
+        ("small steps got bots from both 0.3 and 1.0 to about 0.7 or 0.8",
+         all(0.65 <= r["s_end"] <= 0.85 for r in small_steps(False))),
     ]
 
 

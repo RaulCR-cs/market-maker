@@ -143,3 +143,52 @@ Test on days 0 to 999, change in profit per day against plain 0.6 (margin of err
 How far can 150 days be trusted? I compared 0.25 with plain 0.6 on nine blocks of 150 days (`experiments/seed_blocks.py`) and the gain went anywhere from -1.9 to +2.0. So 150 days can't tell two settings apart if they're closer than about 2.5 a day. Before the bug was fixed the same check went from -8.0 to +6.1, and most of that was just different days. Since Dec 23 the tuning uses 3,000 days.
 
 Each test checks a trade against the bot's own guess 20 steps later, which undersells what the trades really cost. The block length and step sizes were picked by feel, not tuned.
+
+## Does the charge push itself up? (Dec 23, 2026)
+
+The charge widens the spread. A wider spread turns away random traders, so more of the trades left are with the one who knows the real price. That could raise the loss per trade and push the charge up again. To check, each day was run with and without the charge (3,000 days, 0.6 spread). Script: `experiments/feedback.py`.
+
+Loss per trade / spread the bot ended up quoting / profit per day:
+
+| share of the loss charged | steady | calm and wild | wild brings informed |
+|---|---|---|---|
+| none | 0.19 / 0.60 / 44 | 0.16 / 0.60 / 52 | 0.19 / 0.60 / 41 |
+| 0.25 | 0.22 / 0.71 / 46 | 0.19 / 0.69 / 53 | 0.23 / 0.72 / 43 |
+| 0.5 | 0.26 / 0.86 / 45 | 0.23 / 0.83 / 50 | 0.30 / 0.90 / 41 |
+| 1.0 | 0.41 / 1.43 / 31 | 0.37 / 1.34 / 36 | 0.48 / 1.57 / 27 |
+| 1.5 | 0.52 / 2.15 / 17 | 0.47 / 2.00 / 24 | 0.58 / 2.33 / 17 |
+
+- It does. Charging the full loss more than doubled the loss per trade, and the spread went far past what the plain loss would give.
+- Up to the full loss it climbs early in the day and then levels off. At 1.5 times it was still creeping up after four days' worth of steps.
+- A small charge of 0.25 barely feeds on itself and is still the best or about tied.
+
+## Letting the bot tune the spread too (Dec 23, 2026)
+
+Same test as the charge: a bit wider for 50 steps, a bit tighter for 50, move toward whichever made more. When it tunes both, they take turns. 25 bots ran 200 days in a row each. Script: `experiments/learn_spread.py`.
+
+First, the best fixed spread (profit per day, 3,000 days):
+
+| spread | steady | calm and wild | wild brings informed |
+|---|---|---|---|
+| 0.3 | 5 | 21 | 3 |
+| 0.4 | 25 | 38 | 22 |
+| 0.5 | 37 | 48 | 34 |
+| 0.6 | 44 | 52 | 40 |
+| 0.7 | 47 | 53 | 42 |
+| 0.8 | 47 | 51 | 42 |
+| 1.0 | 43 | 45 | 38 |
+| 1.2 | 37 | 37 | 31 |
+
+Then the learners. Small steps only. Spread at day 200, with profit per day against a fixed 0.6 over days 101 to 200:
+
+| tunes | steady | calm and wild | wild brings informed |
+|---|---|---|---|
+| spread, from 0.3 | 0.79 (-1.5) | 0.68 (-3.7) | 0.67 (-3.1) |
+| spread, from 1.0 | 0.80 (-1.8) | 0.67 (-4.0) | 0.67 (-3.6) |
+| spread and charge, from 0.3 | 0.50 (-7.9) | 0.49 (-9.3) | 0.46 (-7.5) |
+| spread and charge, from 1.0 | 0.50 (-8.3) | 0.48 (-9.0) | 0.47 (-7.3) |
+
+- The best fixed spread is 0.7, not the 0.6 I'd been using, but 0.6 to 0.8 are all within about 3 a day.
+- With small steps it gets into that range from either side. Bots still end up apart from each other, because they never stop testing.
+- All of them made less than just leaving it at 0.6. With steps 2.5 times bigger they wandered more and lost about 8 to 11 a day.
+- Tuning both is worst. The spread drops to about 0.5 and the charge makes up for it, and testing two things costs more.
