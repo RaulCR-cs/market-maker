@@ -48,6 +48,8 @@ Widening the spread for 20 steps after a big price jump, same 200 days:
   <img alt="Profit divided by risk for each base spread, with and without widening after a big move" src="assets/widen.png" width="600">
 </picture>
 
+I also let the bot set its spread from how jumpy the price has been. It only paid at the 1.0 spread with wild stretches (+4.4 a day, see FINDINGS.md).
+
 With calm and wild stretches added to the price, tripling the spread after a jump kept profit at the 1.0 spread about the same and took the losing days from 26 to 22 out of 200. Over 1,000 days it was 104 to 96, so it barely helps:
 
 <picture>
@@ -66,7 +68,7 @@ The paper also has no trader who knows the real price, so I made the textbook sp
   <img alt="Profit per day against a plain 0.6 spread for seven quoting rules in three markets" src="assets/adverse.png" width="700">
 </picture>
 
-Last, I let the bot work out how much to charge by itself. It charges a bit more for 50 steps, a bit less for 50, and moves toward whichever made more. One day isn't enough to learn anything, but bots that kept going day after day ended up charging 0.13 to 0.35 of what they'd lost, near the 0.25 that did best in tuning. On the 1,000 test days a fixed 0.25 was only worth 0 to 1.8 a day, and the bots that learned it didn't make even that. I first tuned this on only 150 days, which can't tell apart settings closer than about 2.5 a day, so I redid it on 3,000. The same charge still came out on top:
+Last, I let the bot work out how much to charge by itself. It charges a bit more for 50 steps, a bit less for 50, and moves toward whichever made more. One day isn't enough to learn anything, but bots that kept going day after day ended up charging 0.13 to 0.35 of what they'd lost, near the 0.25 that did best in tuning. On the 1,000 test days a fixed 0.25 was only worth 0 to 1.8 a day, and the bots that learned it didn't make even that. On the 0.6 spread the charge is worth 1.8 a day at most. I first tuned this on only 150 days, which can't tell apart settings closer than about 2.5 a day, so I redid it on 3,000. The same charge still came out on top:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/learn-dark.png">
@@ -92,17 +94,3 @@ assets/             banner and charts
 FINDINGS.md         what each experiment found, in order
 ```
 Everything else an experiment writes goes to out/, which isn't committed.
-
-## Next steps
-- [x] Add a strategy that widens the spread after a big move. It only helps when the spread is too tight (see FINDINGS.md).
-- [x] Run 200 simulated days and compare average profit and risk (see FINDINGS.md)
-- [x] Add calm and wild periods to the price and re-test widening. With wild stretches, tripling the spread after a jump kept profit level at the 1.0 spread but barely cut the losing days (see FINDINGS.md).
-- [x] Let the bot set its spread from how jumpy the price has been. It only paid at the 1.0 spread with wild stretches (+4.4 a day, see FINDINGS.md).
-- [x] Make the trader who knows the real price show up more during wild stretches. Widening had fewer losing days than a fixed spread there.
-- [x] Test the Avellaneda and Stoikov model. It lost, mostly because it sells off its stock too hard.
-- [x] Make the textbook spread pay for trades with that trader. Tuned for profit it catches up, but its daily profit swings 18% to 37% more (see FINDINGS.md).
-- [x] Let the bot learn that charge as it trades. It gets close in about 40 days, but on the 0.6 spread the charge is worth 1.8 a day at most (see FINDINGS.md).
-- [x] Give every rule the exact same simulated days and rerun everything
-- [x] Check if that charge pushes itself higher on a fixed spread. It does (Dec 23).
-- [x] Retune the earlier winners on 3,000 days instead of 150. The main results held, though some settings and numbers moved a little.
-- [x] Let the learner tune the spread too and see if it finds 0.6 starting from 0.3 or 1.0. It gets close but makes less than a fixed 0.6 (Dec 23).

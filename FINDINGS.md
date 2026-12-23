@@ -1,10 +1,10 @@
-# Findings (Dec 10 to 15, 2026, rerun on Dec 22)
+# Findings (Dec 10 to 23, 2026)
 
 I reran everything on Dec 22 after finding a bug. Changing the spread also changed the random draws, so two rules on "the same day" were getting different prices. Now each day's prices and traders are drawn first and every rule gets exactly the same day. All the numbers below are from the rerun.
 
 Setup: 200 simulated days per strategy, 2,000 steps each. Fake traders show up less when the spread is wide, and one trader who knows the real price picks off any quote that's wrong.
 
-| Spread | Inventory skew | Avg profit | Risk (std) | Profit / risk | Losing days | Avg max inventory |
+| Spread | Inventory skew | Avg profit | Daily swing | Profit / risk | Losing days | Avg max inventory |
 |---|---|---|---|---|---|---|
 | 0.2 | no | -21.5 | 188.3 | -0.11 | 50.0% | 41.2 |
 | 0.2 | yes | -23.5 | 48.8 | -0.48 | 69.5% | 14.1 |
@@ -37,7 +37,7 @@ It only helped when the spread was already too tight (+9.3 a day at 0.4). At 0.6
 
 The price now switches between calm stretches (step 0.1) and wild ones (0.4), wild about 20% of the day. Same average risk as the steady market. Script: `experiments/bursts.py`.
 
-| Base spread | Market | Plain: avg profit (profit/risk), losing days | Triple after a jump > 0.5 | Same-day difference (se) |
+| Base spread | Market | Plain: avg profit (profit/risk), losing days | Triple after a jump > 0.5 | Same-day difference (give or take) |
 |---|---|---|---|---|
 | 0.4 | steady | 23.4 (0.52), 27.0% | 25.7 (0.59), 25.0% | +2.3 (0.9) |
 | 0.4 | calm and wild | 35.4 (0.75), 18.5% | 38.2 (0.83), 17.5% | +2.8 (1.2) |
@@ -58,10 +58,10 @@ The bot keeps a short and a long average of how much its price guess moves, and 
 
 | Base spread | Market | Plain | Adaptive | Widen only | Triple after a jump > 0.5 |
 |---|---|---|---|---|---|
-| 0.6 | steady | 45.1 | -5.7 (se 0.5) | +0.4 (se 0.3) | -3.9 (se 0.4) |
-| 0.6 | calm and wild | 51.7 | -6.3 (se 0.6) | +1.1 (se 0.4) | +0.5 (se 0.5) |
-| 1.0 | steady | 44.8 | -1.6 (se 0.6) | -3.2 (se 0.3) | -7.2 (se 0.4) |
-| 1.0 | calm and wild | 44.2 | +4.4 (se 0.7) | -1.2 (se 0.4) | -0.4 (se 0.5) |
+| 0.6 | steady | 45.1 | -5.7 (give or take 0.5) | +0.4 (give or take 0.3) | -3.9 (give or take 0.4) |
+| 0.6 | calm and wild | 51.7 | -6.3 (give or take 0.6) | +1.1 (give or take 0.4) | +0.5 (give or take 0.5) |
+| 1.0 | steady | 44.8 | -1.6 (give or take 0.6) | -3.2 (give or take 0.3) | -7.2 (give or take 0.4) |
+| 1.0 | calm and wild | 44.2 | +4.4 (give or take 0.7) | -1.2 (give or take 0.4) | -0.4 (give or take 0.5) |
 
 (Plain is profit per day, the rest is the change against plain on the same days.)
 
@@ -98,7 +98,7 @@ Change in profit per day against plain 0.6 (margin of error in brackets), then h
 
 | Rule (settings) | Steady | Calm and wild | More informed traders when wild |
 |---|---|---|---|
-| plain 0.6 (avg profit, std) | 45.1, 40 | 51.7, 42 | 40.8, 42 |
+| plain 0.6 (avg profit, daily swing) | 45.1, 40 | 51.7, 42 | 40.8, 42 |
 | textbook (gamma 0.1, tau 100) | -12.1 (0.7), 31 | -11.6 (0.8), 35 | -10.8 (0.9), 33 |
 | textbook + constant 0.2 (gamma 1.0) | -5.9 (0.7), 29 | -8.5 (0.9), 33 | -5.6 (0.9), 31 |
 | textbook + markout (gamma 1.0, 5 steps, x0.5) | -6.5 (0.7), 29 | -9.3 (0.9), 33 | -6.4 (0.9), 31 |
