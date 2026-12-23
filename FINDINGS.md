@@ -74,7 +74,7 @@ The settings for these rules were picked before the bug was fixed, and I didn't 
 
 ## The Avellaneda and Stoikov model (Dec 12, 2026)
 
-This is the standard textbook model ("High-frequency trading in a limit order book", 2008). It nudges its prices to sell off what it's holding and sets the spread from a formula. I tuned it on days 5000 to 7999 (3,000 days, up from 150 on Dec 23) and tested on 1,000 days in three markets. The third market has the trader who knows the price show up twice as often when it's wild, since news brings them out. Script: `experiments/avellaneda_stoikov.py`.
+This is the standard textbook model ("High-frequency trading in a limit order book", 2008). It nudges its prices to sell off what it's holding and sets the spread from a formula. I tuned it on 3,000 practice days and tested it on 1,000 new ones in three markets. The third market has the trader who knows the price show up twice as often when it's wild, since news brings them out. Script: `experiments/avellaneda_stoikov.py`.
 
 | Market | Fixed 0.6 | Fixed 1.0 | Widen only 1.0 | 0.6, sells stock off 3x harder | Avellaneda-Stoikov |
 |---|---|---|---|---|---|
@@ -92,7 +92,7 @@ The paper has no trader who knows the real price, so I tried two ways to charge 
 - constant: add a fixed amount to the spread.
 - markout: the bot checks each trade 5 or 20 steps later, sees how far the price went against it, and adds a multiple of that average cost to the spread. It learns the cost from its own trades.
 
-I also tried the markout charge on a plain fixed spread. Settings picked on days 5000 to 7999 (3,000 days, up from 150 on Dec 23), once for best profit for the risk and once for most profit, then tested on the same 1,000 days. Script: `experiments/adverse.py`.
+I also tried the markout charge on a plain fixed spread. Settings picked on 3,000 practice days, once for best profit for the risk and once for most profit, then tested on the same 1,000 days. Script: `experiments/adverse.py`.
 
 Change in profit per day against plain 0.6 (margin of error in brackets), then how much daily profit swings:
 
@@ -117,7 +117,7 @@ Change in profit per day against plain 0.6 (margin of error in brackets), then h
 
 The bot now keeps testing while it trades (`learn=True` in sim.py). 50 steps charging a bit more, 50 a bit less, then it moves toward whichever made more, between 0 and 2. It goes by profit, so a charge that scares traders off counts against itself. All on top of the plain 0.6 spread. Script: `experiments/learn.py`.
 
-Tuning, days 5000 to 7999, calm and wild market:
+Tuning on 3,000 practice days, calm and wild market:
 
 | Multiple | 0 (plain 0.6) | 0.25 | 0.5 | 0.75 | 1.0 | 1.5 |
 |---|---|---|---|---|---|---|
