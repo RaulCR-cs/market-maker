@@ -17,7 +17,8 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         informed_wild=None, as_gamma=None, as_tau=50, as_k=4.0, as_extra=0.0,
         markout=0, markout_c=1.0, markout_w=0.02,
         learn=False, learn_block=50, learn_delta=0.25, learn_step=0.1, learn_max=2.0,
-        learn_spread=False, spread_delta=0.1, spread_step=0.05, spread_min=0.05, spread_max=2.0):
+        learn_spread=False, spread_delta=0.1, spread_step=0.05, spread_min=0.05, spread_max=2.0,
+        quote=None):
     """widen > 1: after our estimate jumps more than big_move, multiply the spread by widen for
     cooldown steps (a jump usually means the informed trader just hit us).
 
@@ -30,6 +31,7 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
     learn=True: a/b test markout_c during the day and nudge it toward whichever side made more.
         needs markout <= 2 * learn_block.
     learn_spread=True: the same test on the spread. with learn=True too, they take turns.
+    quote(t, inv, profit) returns (spread, skew) for that step instead. profit is marked at our estimate.
     trace=True also returns spread, true price, estimate and wild flag per step.
 
     the day's luck is drawn up front, the same amount every step, so one seed gives the same price
@@ -53,6 +55,9 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
             step_vol = vol
         true += step_vol * z_price
         prev_est = est
+        if quote:
+            spread, skew = quote(t, inv, cash + inv * est)
+            s = spread
         s_now, c_now, rnd, arm = s, markout_c, 0, 0
         if learn or learn_spread:                        # which side of the A/B test this block is
             block = t // learn_block; rnd = block // 2
