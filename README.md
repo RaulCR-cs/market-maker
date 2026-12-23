@@ -53,14 +53,14 @@ Then I tried the textbook model (Avellaneda and Stoikov, 2008). It lost to my pl
 
 <img alt="Average profit per day for five quoting rules in three markets" src="assets/as.png" width="700">
 
-The paper also has no trader who knows the real price, so I made the textbook spread pay for that trader. One version just adds a fixed amount. The other checks each trade a few steps later, sees how much it lost, and adds that to the spread. Tuned for profit, both caught up with the 0.6 spread, but their daily profit swung 16% to 38% more. Tuned to be steady, they swung less than 0.6 but made 5 to 10 a day less:
+The paper also has no trader who knows the real price, so I made the textbook spread pay for that trader. One version just adds a fixed amount. The other checks each trade a few steps later, sees how much it lost, and adds that to the spread. Tuned for profit, both caught up with the 0.6 spread, but their daily profit swung 18% to 37% more. Tuned to be steady, they swung less than 0.6 but made 6 to 9 a day less:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/adverse-dark.png">
   <img alt="Profit per day against a plain 0.6 spread for seven quoting rules in three markets" src="assets/adverse.png" width="700">
 </picture>
 
-Last, I let the bot work out how much to charge by itself. It charges a bit more for 50 steps, a bit less for 50, and moves toward whichever made more. One day isn't enough to learn anything, but bots that kept going day after day ended up charging 0.13 to 0.35 of what they'd lost, near the 0.25 that did best in tuning. On the 1,000 test days a fixed 0.25 was only worth 0 to 1.8 a day, and the bots that learned it didn't make even that. 150 tuning days also can't tell apart settings closer than about 2.5 a day:
+Last, I let the bot work out how much to charge by itself. It charges a bit more for 50 steps, a bit less for 50, and moves toward whichever made more. One day isn't enough to learn anything, but bots that kept going day after day ended up charging 0.13 to 0.35 of what they'd lost, near the 0.25 that did best in tuning. On the 1,000 test days a fixed 0.25 was only worth 0 to 1.8 a day, and the bots that learned it didn't make even that. I first tuned this on only 150 days, which can't tell apart settings closer than about 2.5 a day, so I redid it on 3,000. The same charge still came out on top:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/learn-dark.png">
@@ -87,9 +87,9 @@ Everything else an experiment writes goes to out/, which isn't committed.
 - [x] Let the bot set its spread from how jumpy the price has been. It only paid at the 1.0 spread with wild stretches (+4.4 a day, see FINDINGS.md).
 - [x] Make the trader who knows the real price show up more during wild stretches. Widening had fewer losing days than a fixed spread there.
 - [x] Test the Avellaneda and Stoikov model. It lost, mostly because it sells off its stock too hard.
-- [x] Make the textbook spread pay for trades with that trader. Tuned for profit it catches up, but its daily profit swings 16% to 38% more (see FINDINGS.md).
+- [x] Make the textbook spread pay for trades with that trader. Tuned for profit it catches up, but its daily profit swings 18% to 37% more (see FINDINGS.md).
 - [x] Let the bot learn that charge as it trades. It gets close in about 40 days, but on the 0.6 spread the charge is worth 1.8 a day at most (see FINDINGS.md).
 - [x] Give every rule the exact same simulated days and rerun everything
 - [ ] Check if that charge pushes itself higher on a fixed spread
-- [ ] Retune the earlier winners on more days
+- [x] Retune the earlier winners on 3,000 days instead of 150. The main results held, though some settings and numbers moved a little.
 - [ ] Let the learner tune the spread too and see if it finds 0.6 starting from 0.3 or 1.0

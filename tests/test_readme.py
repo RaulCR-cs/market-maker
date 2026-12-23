@@ -19,6 +19,11 @@ class Readme(unittest.TestCase):
             with self.subTest(text):
                 self.assertTrue(ok)
 
+    def test_settings_were_picked_on_enough_days(self):
+        for name in ("adverse", "as", "learn"):
+            with self.subTest(name):
+                self.assertGreaterEqual(readme_numbers.load(name).get("tune_days", 150), 1000)
+
     def test_saved_results_still_match_the_simulation(self):
         # the first 3 days of a few saved runs, so a change in sim.py can't leave old results behind
         saved = readme_numbers.load("strategies")["results"]

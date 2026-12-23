@@ -1,10 +1,10 @@
 """can the bot pick its own markout multiple so there's nothing to tune?
 
 it a/b tests while it trades (learn=True in sim.py): 50 steps a bit higher, 50 a bit lower, then
-moves toward whichever made more. compared with the best fixed multiple from seeds 5000 to 5149,
+moves toward whichever made more. compared with the best fixed multiple from seeds 5000 to 7999,
 then 25 bots run 40 days in a row each, keeping their multiple overnight.
 
-  python -m experiments.learn     # about 10 minutes on 8 workers, writes results/learn.json
+  python -m experiments.learn     # about a minute on 8 workers, writes results/learn.json
 """
 import json
 import os
@@ -14,7 +14,7 @@ import numpy as np
 
 from sim import run
 
-TUNE, TEST = range(5000, 5150), range(1000)
+TUNE, TEST = range(5000, 8000), range(1000)
 BOTS, DAYS = 25, 40
 MARKETS = {
     "steady": dict(),
@@ -61,9 +61,9 @@ def compare(f, base):
 
 
 def main():
-    out = {"days": len(TEST), "bots": BOTS, "days_per_bot": DAYS, "tuning": {}, "markets": {}, "bots_kept": {}}
+    out = {"days": len(TEST), "tune_days": len(TUNE), "bots": BOTS, "days_per_bot": DAYS, "tuning": {}, "markets": {}, "bots_kept": {}}
     with ProcessPoolExecutor(min(8, os.cpu_count())) as pool:
-        print("tuning: plain 0.6 + fixed markout multiple, seeds 5000 to 5149, calm and wild")
+        print("tuning: plain 0.6 + fixed markout multiple, seeds 5000 to 7999, calm and wild")
         for c in GRID:
             f = finals(pool, TUNE, bursts=True, markout_c=c, **MARKOUT)
             out["tuning"][str(c)] = float(f.mean())

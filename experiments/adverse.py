@@ -3,9 +3,9 @@
 avellaneda stoikov lost to a plain 0.6 spread by 11 to 12 a day last time. the paper has no trader
 who knows the real price, so this adds a charge for them. two ways: add a fixed amount (as_extra),
 or check each fill a few steps later and charge for what it cost (markout). markout gets tried on
-a plain spread too. settings picked on seeds 5000 to 5149, tested on 0 to 999.
+a plain spread too. settings picked on seeds 5000 to 7999, tested on 0 to 999.
 
-  python -m experiments.adverse     # about 5 minutes on 28 cores, writes results/adverse.json
+  python -m experiments.adverse     # about 2 minutes on 8 workers, writes results/adverse.json
 """
 import json
 import os
@@ -15,14 +15,14 @@ import numpy as np
 
 from sim import run
 
-TUNE, TEST = range(5000, 5150), range(1000)
+TUNE, TEST = range(5000, 8000), range(1000)
 MARKETS = {
     "steady": dict(),
     "calm and wild": dict(bursts=True),
     "wild brings informed traders": dict(bursts=True, informed_wild=0.30),
 }
 GRIDS = {
-    "textbook": [dict(as_gamma=0.2, as_tau=50)],                      # picked by avellaneda_stoikov.py
+    "textbook": [dict(as_gamma=0.1, as_tau=100)],                      # picked by avellaneda_stoikov.py
     "textbook + constant": [dict(as_gamma=g, as_tau=10, as_extra=e)
                             for g in (0.2, 0.5, 1.0) for e in (0.1, 0.2, 0.3, 0.4)],
     "textbook + markout": [dict(as_gamma=g, as_tau=10, markout=m, markout_c=c)
@@ -57,9 +57,9 @@ def cost_per_fill(seeds, **kw):
 
 
 def main():
-    out = {"days": len(TEST), "tuning": {}, "picked": {}, "markets": {}}
-    with ProcessPoolExecutor() as pool:
-        print("tuning on seeds 5000 to 5149, calm and wild market")
+    out = {"days": len(TEST), "tune_days": len(TUNE), "tuning": {}, "picked": {}, "markets": {}}
+    with ProcessPoolExecutor(min(8, os.cpu_count())) as pool:
+        print("tuning on seeds 5000 to 7999, calm and wild market")
         for name, grid in GRIDS.items():
             scores = []
             for kw in grid:

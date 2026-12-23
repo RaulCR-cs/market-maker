@@ -1,11 +1,11 @@
 """does the textbook market making model beat my hand tuned spread?
 
-avellaneda and stoikov (2008), see as_gamma in sim.py. gamma and tau picked on seeds 5000 to 5149,
+avellaneda and stoikov (2008), see as_gamma in sim.py. gamma and tau picked on seeds 5000 to 7999,
 then tested on 0 to 999 in three markets against the best fixed spreads from FINDINGS.md and the
 widen only rule. the paper has no informed trader, this sim does. the 0.6 spread with 3 times the
 skew is there to see what selling stock off harder costs on its own.
 
-  python -m experiments.avellaneda_stoikov      # about 2 minutes, writes results/as.json
+  python -m experiments.avellaneda_stoikov      # about 5 minutes on one core, writes results/as.json
 """
 import json
 
@@ -13,7 +13,7 @@ import numpy as np
 
 from sim import run
 
-TUNE, TEST = range(5000, 5150), range(1000)
+TUNE, TEST = range(5000, 8000), range(1000)
 GAMMAS, TAUS = (0.02, 0.05, 0.1, 0.2, 0.5), (10, 25, 50, 100)
 MARKETS = {
     "steady": dict(),
@@ -28,7 +28,7 @@ def finals(seeds, spread=0.6, skew=0.05, **kw):
 
 
 def main():
-    print("tuning on seeds 5000 to 5149, calm and wild market")
+    print("tuning on seeds 5000 to 7999, calm and wild market")
     tune = {}
     for g in GAMMAS:
         for tau in TAUS:
@@ -47,7 +47,7 @@ def main():
     }
     out = {"picked": {"gamma": g, "tau": tau},
            "tuning": [{"gamma": a, "tau": b, "profit_per_risk": float(v)} for (a, b), v in tune.items()],
-           "days": len(TEST), "markets": {}}
+           "days": len(TEST), "tune_days": len(TUNE), "markets": {}}
     for market, mkw in MARKETS.items():
         print(f"\n{market}")
         base = None

@@ -1,111 +1,112 @@
 {
  "picked": {
-  "gamma": 0.2,
-  "tau": 50
+  "gamma": 0.1,
+  "tau": 100
  },
  "tuning": [
   {
    "gamma": 0.02,
    "tau": 10,
-   "profit_per_risk": 0.28532823249387435
+   "profit_per_risk": 0.4161951627113276
   },
   {
    "gamma": 0.02,
    "tau": 25,
-   "profit_per_risk": 0.36226463052275437
+   "profit_per_risk": 0.5205786736888083
   },
   {
    "gamma": 0.02,
    "tau": 50,
-   "profit_per_risk": 0.45228605137148703
+   "profit_per_risk": 0.6511524711173939
   },
   {
    "gamma": 0.02,
    "tau": 100,
-   "profit_per_risk": 0.6224829835414408
+   "profit_per_risk": 0.826100791689135
   },
   {
    "gamma": 0.05,
    "tau": 10,
-   "profit_per_risk": 0.3589077221524875
+   "profit_per_risk": 0.5195047515756077
   },
   {
    "gamma": 0.05,
    "tau": 25,
-   "profit_per_risk": 0.5041644792329335
+   "profit_per_risk": 0.702861207736972
   },
   {
    "gamma": 0.05,
    "tau": 50,
-   "profit_per_risk": 0.6967388320647033
+   "profit_per_risk": 0.8882382615719671
   },
   {
    "gamma": 0.05,
    "tau": 100,
-   "profit_per_risk": 0.9147164544278742
+   "profit_per_risk": 1.0767657003266453
   },
   {
    "gamma": 0.1,
    "tau": 10,
-   "profit_per_risk": 0.45348672443793836
+   "profit_per_risk": 0.646957407973043
   },
   {
    "gamma": 0.1,
    "tau": 25,
-   "profit_per_risk": 0.6992317543339666
+   "profit_per_risk": 0.8885681420504673
   },
   {
    "gamma": 0.1,
    "tau": 50,
-   "profit_per_risk": 0.8897666437984715
+   "profit_per_risk": 1.0635588168480004
   },
   {
    "gamma": 0.1,
    "tau": 100,
-   "profit_per_risk": 0.9540001586841987
+   "profit_per_risk": 1.1674659547110313
   },
   {
    "gamma": 0.2,
    "tau": 10,
-   "profit_per_risk": 0.6242842003917921
+   "profit_per_risk": 0.8151321340106963
   },
   {
    "gamma": 0.2,
    "tau": 25,
-   "profit_per_risk": 0.8746251125472493
+   "profit_per_risk": 1.0569391833870194
   },
   {
    "gamma": 0.2,
    "tau": 50,
-   "profit_per_risk": 0.9578156542977377
+   "profit_per_risk": 1.1458792643670295
   },
   {
    "gamma": 0.2,
    "tau": 100,
-   "profit_per_risk": 0.756802709084309
+   "profit_per_risk": 1.0236191349373724
   },
   {
    "gamma": 0.5,
    "tau": 10,
-   "profit_per_risk": 0.8770212618607839
+   "profit_per_risk": 1.0355823192844602
   },
   {
    "gamma": 0.5,
    "tau": 25,
-   "profit_per_risk": 0.8830254934242483
+   "profit_per_risk": 1.1046715111948624
   },
   {
    "gamma": 0.5,
    "tau": 50,
-   "profit_per_risk": 0.6595164711091149
+   "profit_per_risk": 0.9065704143028815
   },
   {
    "gamma": 0.5,
    "tau": 100,
-   "profit_per_risk": 0.286104759707732
+   "profit_per_risk": 0.49898710650938116
   }
  ],
  "days": 1000,
+ "tune_days": 3000,
  "markets": {
   "steady": {
    "fixed 0.6": {
@@ -136,12 +137,12 @@
     "vs_fixed_06": -10.0076502004057,
     "se": 0.7207480733076499
    },
-   "Avellaneda-Stoikov (gamma 0.2, tau 50)": {
-    "mean": 32.65117592807177,
-    "std": 30.629518426137604,
-    "losing": 142,
-    "vs_fixed_06": -12.446687535930494,
-    "se": 0.665584962157235
+   "Avellaneda-Stoikov (gamma 0.1, tau 100)": {
+    "mean": 32.982213103780346,
+    "std": 30.513173912616864,
+    "losing": 147,
+    "vs_fixed_06": -12.11565036022192,
+    "se": 0.6639502021228718
    }
   },
   "calm and wild": {
@@ -173,12 +174,12 @@
     "vs_fixed_06": -9.578767093274951,
     "se": 0.6939170321306665
    },
-   "Avellaneda-Stoikov (gamma 0.2, tau 50)": {
-    "mean": 39.87410393543466,
-    "std": 35.63652921879487,
-    "losing": 128,
-    "vs_fixed_06": -11.847773131424523,
-    "se": 0.8492377399929314
+   "Avellaneda-Stoikov (gamma 0.1, tau 100)": {
+    "mean": 40.10922171619034,
+    "std": 35.186019910476844,
+    "losing": 132,
+    "vs_fixed_06": -11.612655350668833,
+    "se": 0.8412183066441108
    }
   },
   "wild brings informed traders": {
@@ -210,18 +211,18 @@
     "vs_fixed_06": -9.036940500854461,
     "se": 0.7137288821404236
    },
-   "Avellaneda-Stoikov (gamma 0.2, tau 50)": {
-    "mean": 29.67496559067041,
-    "std": 33.077719536348525,
-    "losing": 173,
-    "vs_fixed_06": -11.152065408262052,
-    "se": 0.91713427237568
+   "Avellaneda-Stoikov (gamma 0.1, tau 100)": {
+    "mean": 30.07187065967722,
+    "std": 32.81800143056089,
+    "losing": 172,
+    "vs_fixed_06": -10.755160339255239,
+    "se": 0.9149462134725102
    }
   }
  },
  "as_spread": {
-  "steady": 0.6004031041155574,
-  "calm and wild": 0.5996721231879297,
-  "wild brings informed traders": 0.6163391124365176
+  "steady": 0.6062311312781868,
+  "calm and wild": 0.6054958382482644,
+  "wild brings informed traders": 0.622131005126757
  }
 }

@@ -74,15 +74,15 @@ The settings for these rules were picked before the bug was fixed, and I didn't 
 
 ## The Avellaneda and Stoikov model (Dec 12, 2026)
 
-This is the standard textbook model ("High-frequency trading in a limit order book", 2008). It nudges its prices to sell off what it's holding and sets the spread from a formula. I tuned it on days 5000 to 5149 and tested on 1,000 days in three markets. The third market has the trader who knows the price show up twice as often when it's wild, since news brings them out. Script: `experiments/avellaneda_stoikov.py`.
+This is the standard textbook model ("High-frequency trading in a limit order book", 2008). It nudges its prices to sell off what it's holding and sets the spread from a formula. I tuned it on days 5000 to 7999 (3,000 days, up from 150 on Dec 23) and tested on 1,000 days in three markets. The third market has the trader who knows the price show up twice as often when it's wild, since news brings them out. Script: `experiments/avellaneda_stoikov.py`.
 
 | Market | Fixed 0.6 | Fixed 1.0 | Widen only 1.0 | 0.6, sells stock off 3x harder | Avellaneda-Stoikov |
 |---|---|---|---|---|---|
-| steady | 45.1 (11.5% losing) | 44.8 (8.6%) | 41.6 (9.4%) | 35.1 (7.8%) | 32.7 (14.2%) |
-| calm and wild | 51.7 (10.3%) | 44.2 (10.4%) | 43.0 (10.1%) | 42.1 (7.7%) | 39.9 (12.8%) |
-| calm and wild, more informed traders when wild | 40.8 (14.3%) | 37.7 (13.5%) | 39.1 (11.3%) | 31.8 (12.4%) | 29.7 (17.3%) |
+| steady | 45.1 (11.5% losing) | 44.8 (8.6%) | 41.6 (9.4%) | 35.1 (7.8%) | 33.0 (14.7%) |
+| calm and wild | 51.7 (10.3%) | 44.2 (10.4%) | 43.0 (10.1%) | 42.1 (7.7%) | 40.1 (13.2%) |
+| calm and wild, more informed traders when wild | 40.8 (14.3%) | 37.7 (13.5%) | 39.1 (11.3%) | 31.8 (12.4%) | 30.1 (17.2%) |
 
-It lost to plain 0.6 in all three markets, by 12.4, 11.8 and 11.2 a day. I used to say its spread was too tight, but that was wrong. Its spread averages 0.60 to 0.62, about the same as mine. What costs it is how hard it sells off what it's holding. My 0.6 spread selling stock off 3 times harder loses 9 to 10 a day too, though that one has steadier days.
+It lost to plain 0.6 in all three markets, by 12.1, 11.6 and 10.8 a day. I used to say its spread was too tight, but that was wrong. Its spread averages 0.61 to 0.62, about the same as mine. What costs it is how hard it sells off what it's holding. My 0.6 spread selling stock off 3 times harder loses 9 to 10 a day too, though that one has steadier days.
 
 I picked 0.6 and 1.0 back on Dec 10 using days 0 to 199, which are inside these 1,000 days, so they get a small head start, but nowhere near enough to explain a gap this big.
 
@@ -92,36 +92,36 @@ The paper has no trader who knows the real price, so I tried two ways to charge 
 - constant: add a fixed amount to the spread.
 - markout: the bot checks each trade 5 or 20 steps later, sees how far the price went against it, and adds a multiple of that average cost to the spread. It learns the cost from its own trades.
 
-I also tried the markout charge on a plain fixed spread. Settings picked on days 5000 to 5149, once for best profit for the risk and once for most profit, then tested on the same 1,000 days. Script: `experiments/adverse.py`.
+I also tried the markout charge on a plain fixed spread. Settings picked on days 5000 to 7999 (3,000 days, up from 150 on Dec 23), once for best profit for the risk and once for most profit, then tested on the same 1,000 days. Script: `experiments/adverse.py`.
 
 Change in profit per day against plain 0.6 (margin of error in brackets), then how much daily profit swings:
 
 | Rule (settings) | Steady | Calm and wild | More informed traders when wild |
 |---|---|---|---|
 | plain 0.6 (avg profit, std) | 45.1, 40 | 51.7, 42 | 40.8, 42 |
-| textbook (gamma 0.2, tau 50) | -12.4 (0.7), 31 | -11.8 (0.8), 36 | -11.2 (0.9), 33 |
-| textbook + constant 0.3 (gamma 1.0) | -5.0 (0.8), 27 | -9.5 (0.9), 33 | -5.7 (0.9), 30 |
+| textbook (gamma 0.1, tau 100) | -12.1 (0.7), 31 | -11.6 (0.8), 35 | -10.8 (0.9), 33 |
+| textbook + constant 0.2 (gamma 1.0) | -5.9 (0.7), 29 | -8.5 (0.9), 33 | -5.6 (0.9), 31 |
 | textbook + markout (gamma 1.0, 5 steps, x0.5) | -6.5 (0.7), 29 | -9.3 (0.9), 33 | -6.4 (0.9), 31 |
-| textbook + constant 0.2, most profit (gamma 0.2) | +4.3 (1.0), 54 | +1.2 (1.2), 55 | +2.6 (1.0), 49 |
-| textbook + markout, most profit (gamma 0.2, 20 steps, x0.25) | +2.0 (0.9), 55 | -0.1 (1.1), 58 | +0.5 (1.0), 51 |
+| textbook + constant 0.1, most profit (gamma 0.2) | +2.5 (0.8), 55 | +1.7 (1.0), 57 | +1.0 (0.9), 51 |
+| textbook + markout, most profit (gamma 0.2, 5 steps, x0.5) | +2.9 (0.9), 55 | +0.2 (1.1), 56 | +1.9 (1.0), 50 |
 | fixed 0.4 + markout (20 steps, x0.5) | -2.4 (0.4), 39 | -3.0 (0.5), 43 | -2.1 (0.5), 42 |
 
 (The four rows with a charge on the textbook model use tau 10, so they sell stock off more gently than the plain textbook row.)
 
-- Tuned for profit, the textbook model catches up with 0.6 and the constant version beats it by a little, but its daily profit swings 16% to 38% more and it has more losing days.
-- Tuned for steadiness, both fixes swing less than 0.6 but make 5 to 10 a day less.
-- The fixed amount did a bit better than the learned charge, but you have to pick it yourself.
+- Tuned for profit, the textbook model catches up with 0.6 and beats it by a little, but its daily profit swings 18% to 37% more and it has more losing days.
+- Tuned for steadiness, both fixes swing less than 0.6 but make 6 to 9 a day less.
+- Tuned for steadiness, the fixed amount did a bit better than the learned charge, but you have to pick it yourself. Tuned for profit, neither one wins in every market.
 - On a plain 0.4 spread the charge helped a lot (26.4 to 42.7 a day in the steady market), but it still made 2 to 3 a day less than just using 0.6.
 
 ## Letting the bot pick the charge itself (Dec 15, 2026)
 
 The bot now keeps testing while it trades (`learn=True` in sim.py). 50 steps charging a bit more, 50 a bit less, then it moves toward whichever made more, between 0 and 2. It goes by profit, so a charge that scares traders off counts against itself. All on top of the plain 0.6 spread. Script: `experiments/learn.py`.
 
-Tuning, days 5000 to 5149, calm and wild market:
+Tuning, days 5000 to 7999, calm and wild market:
 
 | Multiple | 0 (plain 0.6) | 0.25 | 0.5 | 0.75 | 1.0 | 1.5 |
 |---|---|---|---|---|---|---|
-| Profit per day | 46.7 | 47.2 | 45.7 | 39.5 | 31.3 | 19.3 |
+| Profit per day | 52.1 | 53.1 | 50.4 | 43.9 | 35.5 | 23.8 |
 
 Test on days 0 to 999, change in profit per day against plain 0.6 (margin of error in brackets). The overnight bots are 25 bots trading 40 days in a row each.
 
@@ -140,6 +140,6 @@ Test on days 0 to 999, change in profit per day against plain 0.6 (margin of err
 - A big step (0.1) swings around too much and cost 2.6 to 6.2 a day.
 - The prize is small anyway. A charge of 0.25 was worth +1.8, 0.0 and +1.7 a day on the test days, and no version of the learner earned that much.
 
-How far can 150 days be trusted? I compared 0.25 with plain 0.6 on nine blocks of 150 days (`experiments/seed_blocks.py`) and the gain went anywhere from -1.9 to +2.0. So 150 days can't tell two settings apart if they're closer than about 2.5 a day. Before the bug was fixed the same check went from -8.0 to +6.1, and most of that was just different days.
+How far can 150 days be trusted? I compared 0.25 with plain 0.6 on nine blocks of 150 days (`experiments/seed_blocks.py`) and the gain went anywhere from -1.9 to +2.0. So 150 days can't tell two settings apart if they're closer than about 2.5 a day. Before the bug was fixed the same check went from -8.0 to +6.1, and most of that was just different days. Since Dec 23 the tuning uses 3,000 days.
 
 Each test checks a trade against the bot's own guess 20 steps later, which undersells what the trades really cost. The block length and step sizes were picked by feel, not tuned.
