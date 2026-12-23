@@ -17,6 +17,8 @@ That writes `out/pnl.png`: profit and inventory for 3 strategies.
 
 To try quoting yourself, run `python play.py`. You set the spread, and how hard to sell off what you're holding, through a 20 round day, then see how you did against my 0.6 bot on the exact same day.
 
+Or [play it in your browser](https://raulcr-cs.github.io/market-maker/). Nothing to install.
+
 - `python -m experiments.strategies` runs 7 strategies over the same 200 simulated days (`out/strategies.png`).
 - `python -m experiments.spreads` compares six spreads over 10,000 days.
 - `python -m experiments.widen` tests widening the spread after a big price move (`out/widen.png`).
@@ -79,6 +81,8 @@ Can it tune the spread too? Sort of. The best fixed spread turns out to be 0.7, 
 ```
 sim.py              the market and the bot: price, traders, quoting rules
 play.py             a small game: you against the bot
+web.py              the same game for the browser
+index.html          the web page you play it on
 experiments/        one script per question, run from this folder with python -m
 chart_*.py          draw the README charts from saved results
 readme_numbers.py   prints the results quoted here

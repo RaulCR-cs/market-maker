@@ -9,7 +9,6 @@ tracks cash, inventory and profit (marked at the true price).
 """
 import argparse, os
 import numpy as np
-import matplotlib.pyplot as plt
 
 def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, sensitivity=0.5,
         widen=1.0, big_move=0.3, cooldown=20, bursts=False,
@@ -127,6 +126,7 @@ def main():
     ap.add_argument("--steps", type=int, default=3000)
     ap.add_argument("--seed", type=int, default=1)
     a = ap.parse_args()
+    import matplotlib.pyplot as plt                    # only needed for this chart
     strategies = {"tight, no skew": (0.2, 0.0), "tight + inventory skew": (0.2, 0.05), "wide + skew": (0.6, 0.05)}
     os.makedirs("out", exist_ok=True)
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9, 7), sharex=True)

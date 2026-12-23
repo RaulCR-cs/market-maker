@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market maker game</title>
+<meta name="description" content="Set a buy price and a sell price for 20 rounds and try to beat a bot on the same simulated day.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='6' height='16' fill='%23a3324f'/><rect x='10' width='6' height='16' fill='%23a07820'/></svg>">
+<style>
+:root{--bg:#efdfe3;--panel:#f6ecee;--ink:#240a13;--mute:#5e2d3a;--grid:#e3ccd2;--line:#d4b6be;--wine:#a3324f;--gold:#a07820}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:clamp(26px,6vw,38px);line-height:1.15;margin:0 0 12px;font-weight:650;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:62ch}
+.play{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:22px 0}
+svg{display:block;width:100%;overflow:visible;font:13px "Segoe UI",system-ui,sans-serif;fill:var(--mute)}
+label{display:grid;grid-template-columns:64px 1fr 44px;gap:12px;align-items:center;margin:8px 0}
+input[type=range]{width:100%;accent-color:var(--wine);height:28px}
+output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:600 16px "Segoe UI",system-ui,sans-serif;padding:11px 20px;border-radius:999px;border:1.5px solid var(--wine);background:var(--wine);color:#fff;cursor:pointer}
+button.quiet{background:transparent;color:var(--wine)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#status{font-weight:600;min-height:1.5em;font-variant-numeric:tabular-nums}
+#key{display:flex;gap:18px;margin:18px 0 6px;font-size:14px}
+#key span::before{content:"";display:inline-block;width:16px;height:3px;margin-right:6px;vertical-align:middle;background:var(--wine)}
+#key span+span::before{background:var(--gold)}
+#tip{min-height:1.5em;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+a{color:var(--wine)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Set a buy price and a sell price. Try to beat my bot.</h1>
+<p>You're the shop in the middle. People sell to you at your buy price and buy from you at your sell price. One of them knows what it's really worth, and only trades when you've got it wrong.</p>
+<p><strong>Spread</strong> is the gap between your two prices. <strong>Skew</strong> moves both of them to get rid of what you're holding.</p>
+
+<div class="play">
+  <svg id="quotes" height="96" role="img" aria-label="Your buy and sell prices around your price guess"></svg>
+  <label>Spread <input id="spread" type="range" min="0" max="2" step="0.05" value="0.2"><output id="spreadOut"></output></label>
+  <label>Skew <input id="skew" type="range" min="0" max="0.2" step="0.01" value="0"><output id="skewOut"></output></label>
+  <div class="row">
+    <button id="go" disabled>Loading the game</button>
+    <button id="again" class="quiet" hidden>Replay this day</button>
+  </div>
+</div>
+
+<p id="status" role="status">This takes a few seconds the first time.</p>
+<div id="key"><span>You</span><span>The bot (spread 0.6, skew 0.05)</span></div>
+<svg id="chart" height="240" role="img" aria-label="Your profit and the bot's profit through the day"></svg>
+<p id="tip"></p>
+<p><span id="day"></span> The page runs the same Python as the <a href="https://github.com/RaulCR-cs/market-maker">code on GitHub</a>.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ROUNDS = 20, POINTS = 300;
+let py, seed, choices = [], state = {you: [], bot: [], holding: 0};
+
+const el = (name, attrs, text) => {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const money = v => (v < 0 ? "-" : "") + Math.abs(v).toFixed(2);
+
+// where your two prices sit compared with your guess at the real price
+function drawQuotes() {
+  const spread = +$("spread").value, skew = +$("skew").value;
+  $("spreadOut").textContent = spread.toFixed(2);
+  $("skewOut").textContent = skew.toFixed(2);
+  const svg = $("quotes"), w = svg.clientWidth, mid = -skew * (state.holding || 0);
+  const x = v => Math.max(34, Math.min(w - 34, w / 2 + v / 1.3 * (w / 2 - 34)));
+  const buy = mid - spread / 2, sell = mid + spread / 2;
+  svg.replaceChildren(
+    el("line", {x1: 0, x2: w, y1: 52, y2: 52, stroke: "var(--line)", "stroke-width": 2}),
+    el("rect", {x: x(buy), y: 44, width: Math.max(x(sell) - x(buy), 0), height: 16, fill: "var(--grid)"}),
+    el("line", {x1: w / 2, x2: w / 2, y1: 36, y2: 68, stroke: "var(--mute)", "stroke-dasharray": "3 3"}),
+    el("text", {x: w / 2, y: 86, "text-anchor": "middle"}, "your price guess"),
+    el("rect", {x: x(buy) - 3, y: 34, width: 6, height: 36, rx: 3, fill: "var(--ink)"}),
+    el("rect", {x: x(sell) - 3, y: 34, width: 6, height: 36, rx: 3, fill: "var(--ink)"}),
+    el("text", {x: Math.min(x(buy) + 4, x(mid) - 5), y: 24, "text-anchor": "end", fill: "var(--ink)"}, "buy " + money(buy)),
+    el("text", {x: Math.max(x(sell) - 4, x(mid) + 5), y: 24, fill: "var(--ink)"}, "sell " + money(sell)));
+}
+
+let scale;
+function drawChart() {
+  const svg = $("chart"), w = svg.clientWidth, h = 240, left = 40, right = 34;
+  const all = [0, ...state.you, ...state.bot];
+  const lo = Math.min(...all, -5), hi = Math.max(...all, 5);
+  const step = [2, 5, 10, 20, 50, 100, 200, 500].find(s => (hi - lo) / s <= 5) || 1000;
+  const x = i => left + i / (POINTS - 1) * (w - left - right);
+  const y = v => 10 + (hi - v) / (hi - lo) * (h - 40);
+  scale = {x, w, left, right};
+  svg.replaceChildren();
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    svg.append(el("line", {x1: left, x2: w - right, y1: y(v), y2: y(v), stroke: v ? "var(--grid)" : "var(--mute)"}),
+      el("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, v));
+  }
+  svg.append(el("text", {x: left, y: h - 8}, "round 1"),
+    el("text", {x: w - right, y: h - 8, "text-anchor": "end"}, "round " + ROUNDS));
+  const ends = [];
+  for (const [name, colour, values] of [["bot", "var(--gold)", state.bot], ["you", "var(--wine)", state.you]]) {
+    if (!values.length) continue;
+    svg.append(el("polyline", {points: values.map((v, i) => x(i) + "," + y(v)).join(" "), fill: "none",
+      stroke: colour, "stroke-width": 2, "stroke-linejoin": "round"}));
+    ends.push({name, x: x(values.length - 1) + 5, y: y(values[values.length - 1]) + 4});
+  }
+  if (ends.length === 2 && Math.abs(ends[0].y - ends[1].y) < 14) ends[0].y = ends[1].y + 14;
+  for (const e of ends) svg.append(el("text", {x: e.x, y: e.y, fill: "var(--ink)"}, e.name));
+}
+
+function hover(event) {
+  const box = $("chart").getBoundingClientRect();
+  const i = Math.round((event.clientX - box.left - scale.left) / (scale.w - scale.left - scale.right) * (POINTS - 1));
+  const on = i >= 0 && i < state.you.length;
+  let mark = $("mark");
+  if (!mark) $("chart").append(mark = el("line", {id: "mark", y1: 10, y2: 210, stroke: "var(--mute)"}));
+  mark.setAttribute("visibility", on ? "visible" : "hidden");
+  if (on) { mark.setAttribute("x1", scale.x(i)); mark.setAttribute("x2", scale.x(i)); }
+  $("tip").textContent = on
+    ? `Round ${Math.floor(i / (POINTS / ROUNDS)) + 1}: you ${money(state.you[i])}, bot ${money(state.bot[i])}` : "";
+}
+
+function ask() {
+  py.globals.set("picked", JSON.stringify(choices));
+  state = JSON.parse(py.runPython(`json.dumps(web.turn(json.loads(picked), ${seed}))`));
+  if (state.done) {
+    const you = state.profit, bot = state.bot_profit;
+    const who = you > bot ? "You win." : bot > you ? "The bot wins." : "A tie.";
+    $("status").textContent = `${who} You made ${money(you)} and the bot made ${money(bot)}.`;
+    $("go").textContent = "Play a new day";
+  } else {
+    const holding = state.holding > 0 ? "+" + state.holding : state.holding;
+    $("status").textContent = `Round ${state.round} of ${ROUNDS}. Profit about ${money(state.profit)}, holding ${holding}.`;
+    $("go").textContent = "Play round " + state.round;
+  }
+  $("again").hidden = !choices.length;
+  drawQuotes();
+  drawChart();
+}
+
+function newDay(number) {
+  seed = number || 1 + Math.floor(Math.random() * 9999);
+  choices = [];
+  $("day").textContent = `This is day ${seed}.`;
+  $("tip").textContent = "";
+  ask();
+}
+
+$("spread").oninput = $("skew").oninput = drawQuotes;
+$("go").onclick = () => {
+  if (state.done) return newDay();
+  choices.push([+$("spread").value, +$("skew").value]);
+  ask();
+};
+$("again").onclick = () => newDay(seed);
+$("chart").onpointermove = hover;
+addEventListener("resize", () => { drawQuotes(); drawChart(); });
+drawQuotes();
+
+(async () => {
+  try {
+    py = await loadPyodide();
+    await py.loadPackage("numpy");
+    for (const file of ["sim.py", "play.py", "web.py"]) {
+      const got = await fetch(file);
+      if (!got.ok) throw new Error(file + " " + got.status);
+      py.FS.writeFile(file, await got.text());
+    }
+    py.runPython("import json, sys\nsys.path.insert(0, '.')\nimport web");
+    $("go").disabled = false;
+    newDay(Math.abs(parseInt(new URLSearchParams(location.search).get("day"))) || 0);
+  } catch (error) {
+    console.error(error);
+    $("go").textContent = "Couldn't load";
+    $("status").textContent = "The game didn't load. Check your connection and reload the page.";
+  }
+})();
+</script>
+</body>
+</html>

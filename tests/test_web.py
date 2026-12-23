@@ -1,0 +1,42 @@
+"""the browser version of the game"""
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+import play
+import web
+from sim import run
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class Web(unittest.TestCase):
+    def test_a_new_day_starts_at_round_one(self):
+        got = web.turn([], seed=5)
+        self.assertEqual((got["done"], got["round"], got["profit"], got["holding"]), (False, 1, 0.0, 0))
+
+    def test_each_round_matches_the_terminal_game(self):
+        said = []
+        play.play(lambda prompt: "0.4 0.02", say=said.append, seed=5)
+        for n in range(20):
+            got = web.turn([[0.4, 0.02]] * n, seed=5)
+            self.assertEqual(said[n], f"round {got['round']} of 20 | profit about {got['profit']:.2f} | holding {got['holding']:+d}")
+
+    def test_twenty_rounds_finish_the_day(self):
+        got = web.turn([[0.6, 0.05]] * 20, seed=5)
+        end = run(play.STEPS, 0.6, 0.05, seed=5)[0][-1]
+        self.assertEqual((got["done"], got["profit"], got["bot_profit"]), (True, end, end))
+
+    def test_the_lines_grow_a_round_at_a_time(self):
+        got = web.turn([[0.2, 0.0]] * 3, seed=5)
+        self.assertEqual((len(got["you"]), len(got["bot"])), (45, 45))
+
+    def test_the_sim_loads_without_the_chart_library(self):
+        code = "import sys; sys.modules['matplotlib'] = None; import web; print(web.turn([], 1)['round'])"
+        out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), "1", out.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
