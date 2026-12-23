@@ -33,4 +33,4 @@ def turn(choices, seed):
     except Waiting:
         return {"done": False, **stop, "you": path[::10], "bot": bot_path[:len(path):10]}
     return {"done": True, "round": ROUNDS, "profit": end, "bot_profit": bot_end,
-            "you": path[::10], "bot": bot_path[::10]}
+            "you": path[::10] + [end], "bot": bot_path[::10] + [bot_end]}

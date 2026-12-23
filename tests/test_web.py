@@ -28,6 +28,12 @@ class Web(unittest.TestCase):
         end = run(play.STEPS, 0.6, 0.05, seed=5)[0][-1]
         self.assertEqual((got["done"], got["profit"], got["bot_profit"]), (True, end, end))
 
+    def test_a_finished_chart_ends_on_the_scores(self):
+        got = web.turn([[0.2, 0.0]] * 20, seed=4)
+        self.assertEqual((got["you"][-1], got["bot"][-1]), (got["profit"], got["bot_profit"]))
+        page = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f"POINTS = {len(got['you'])};", page)
+
     def test_the_lines_grow_a_round_at_a_time(self):
         got = web.turn([[0.2, 0.0]] * 3, seed=5)
         self.assertEqual((len(got["you"]), len(got["bot"])), (45, 45))

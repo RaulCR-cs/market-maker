@@ -58,7 +58,7 @@ a{color:var(--wine)}
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const ROUNDS = 20, POINTS = 300;
+const ROUNDS = 20, POINTS = 301;
 let py, seed, choices = [], state = {you: [], bot: [], holding: 0};
 
 const el = (name, attrs, text) => {
@@ -123,8 +123,9 @@ function hover(event) {
   if (!mark) $("chart").append(mark = el("line", {id: "mark", y1: 10, y2: 210, stroke: "var(--mute)"}));
   mark.setAttribute("visibility", on ? "visible" : "hidden");
   if (on) { mark.setAttribute("x1", scale.x(i)); mark.setAttribute("x2", scale.x(i)); }
+  const when = i === POINTS - 1 ? "End of day" : `Round ${Math.floor(i / ((POINTS - 1) / ROUNDS)) + 1}`;
   $("tip").textContent = on
-    ? `Round ${Math.floor(i / (POINTS / ROUNDS)) + 1}: you ${money(state.you[i])}, bot ${money(state.bot[i])}` : "";
+    ? `${when}: you ${money(state.you[i])}, bot ${money(state.bot[i])}` : "";
 }
 
 function ask() {
