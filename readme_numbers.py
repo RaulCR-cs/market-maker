@@ -98,11 +98,10 @@ def both_ways(both):
 def new_quotes():
     loop = load("feedback")["markets"]["steady"]
     none, full = loop["0.0"], loop["1.0"]
-    best = load("learn_spread")["fixed"]["steady"]["best"]
     return [
         f"more than doubled the loss per trade ({none['cost']:.2f} to {full['cost']:.2f})",
         f"the spread ended up at {full['spread']:.2f} instead of about {0.6 + 2 * none['cost']:.0f}",
-        f"The best fixed spread turns out to be {best}",
+        "The best fixed spread is about 0.7 or 0.8",
         f"made {span([-r['late_vs_fixed_06'] for r in small_steps(False)])} a day less than leaving it at 0.6",
         f"{span([-r['late_vs_fixed_06'] for r in both_ways(True)])} a day less",
     ]

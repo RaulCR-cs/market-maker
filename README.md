@@ -77,7 +77,7 @@ Last, I let the bot work out how much to charge by itself. It charges a bit more
 
 Does the charge feed on itself? Yes. Charging makes the spread wider, so fewer random traders show up and more of the ones left know the real price. Each trade then loses more and the charge goes up again. On a 0.6 spread, charging the full loss more than doubled the loss per trade (0.19 to 0.41), and the spread ended up at 1.43 instead of about 1. It does stop climbing there, though.
 
-Can it tune the spread too? Sort of. The best fixed spread turns out to be 0.7, not 0.6, though anything from 0.6 to 0.8 is within about 3 a day of it. Taking small steps, bots that started at 0.3 and at 1.0 both ended up around 0.7 or 0.8. They never stop testing and drifting though, so they made 2 to 4 a day less than leaving it at 0.6. Tuning the spread and the charge together was worse, 7 to 11 a day less.
+Can it tune the spread too? Sort of. The best fixed spread is about 0.7 or 0.8, not 0.6, though anything from 0.6 to 0.8 is within about 3 a day of it. Taking small steps, bots that started at 0.3 and at 1.0 both ended up around 0.7 or 0.8. They never stop testing and drifting though, so they made 2 to 4 a day less than leaving it at 0.6. Tuning the spread and the charge together was worse, 7 to 11 a day less.
 
 ## Project layout
 ```

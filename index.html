@@ -88,6 +88,15 @@ function drawQuotes() {
     el("text", {x: Math.max(x(sell) - 4, x(mid) + 5), y: 24, fill: "var(--ink)"}, "sell " + money(sell)));
 }
 
+// the names at the end of the two lines, the higher finish on top, or one name if they end level
+function endLabels(you, bot, y) {
+  if (you === bot) return [{name: "both", y: y(you) + 4}];
+  const [top, under] = [{name: "you", v: you}, {name: "bot", v: bot}].sort((a, b) => b.v - a.v)
+    .map(e => ({name: e.name, y: y(e.v) + 4}));
+  under.y = Math.max(under.y, top.y + 14);
+  return [top, under];
+}
+
 let scale;
 function drawChart() {
   const svg = $("chart"), w = svg.clientWidth, h = 240, left = 40, right = 34;
@@ -104,15 +113,15 @@ function drawChart() {
   }
   svg.append(el("text", {x: left, y: h - 8}, "round 1"),
     el("text", {x: w - right, y: h - 8, "text-anchor": "end"}, "round " + ROUNDS));
-  const ends = [];
-  for (const [name, colour, values] of [["bot", "var(--gold)", state.bot], ["you", "var(--wine)", state.you]]) {
+  for (const [colour, values] of [["var(--gold)", state.bot], ["var(--wine)", state.you]]) {
     if (!values.length) continue;
     svg.append(el("polyline", {points: values.map((v, i) => x(i) + "," + y(v)).join(" "), fill: "none",
       stroke: colour, "stroke-width": 2, "stroke-linejoin": "round"}));
-    ends.push({name, x: x(values.length - 1) + 5, y: y(values[values.length - 1]) + 4});
   }
-  if (ends.length === 2 && Math.abs(ends[0].y - ends[1].y) < 14) ends[0].y = ends[1].y + 14;
-  for (const e of ends) svg.append(el("text", {x: e.x, y: e.y, fill: "var(--ink)"}, e.name));
+  if (!state.you.length) return;
+  const end = x(state.you.length - 1) + 5;
+  for (const e of endLabels(state.you.at(-1), state.bot.at(-1), y))
+    svg.append(el("text", {x: end, y: e.y, fill: "var(--ink)"}, e.name));
 }
 
 function hover(event) {
