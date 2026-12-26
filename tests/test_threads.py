@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ['experiments.adverse', 'experiments.feedback', 'experiments.learn', 'experiments.learn_spread', 'experiments.seed_blocks', 'experiments.spreads']
+SCRIPTS = ['experiments.adverse', 'experiments.feedback', 'experiments.learn', 'experiments.learn_spread', 'experiments.rival', 'experiments.seed_blocks', 'experiments.spreads']
 WATCH = """
 import os, sys
 class Watch:

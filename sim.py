@@ -121,6 +121,73 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
         return np.array(pnl), np.array(invs), {k: np.array(v) for k, v in tr.items()}
     return np.array(pnl), np.array(invs)
 
+def duel(steps, spreads, seed, skew=0.05, informed_prob=0.15, noise_prob=0.5, vol=0.2, sensitivity=0.5,
+         bursts=False, informed_wild=None, sweep=False, quote=None, watch=None):
+    """the same market with several bots in it, one fixed spread each. returns (profit, inventory),
+    one row per step and one column per bot.
+
+    a random trader takes the best price among the bots whose spread they can live with. the informed
+    trader takes the best wrong price, or every wrong price when sweep=True. the bots see the same
+    trades, so they share one price estimate. one bot on its own is exactly run().
+    quote(t, i, inv) returns bot i's (spread, skew) for that step instead.
+    watch(t, est, fills) is called after each step with that step's fills as (bot, side, price)."""
+    luck = np.random.default_rng([seed, 0]).random((steps, 4)).tolist()
+    noise = np.random.default_rng([seed, 1]).standard_normal((steps, 2)).tolist()
+    coin = np.random.default_rng([seed, 2]).random((steps, 2)).tolist()      # breaks ties on price
+    n = len(spreads)
+    bots = range(n)
+    true = 100.0; est = 100.0; wild = False
+    cash = [0.0] * n; inv = [0] * n
+    pnl, invs = [], []
+
+    def best(prices, among, u):
+        """the bot with the lowest price among these, a coin picks between equals"""
+        low = min(prices[i] for i in among)
+        level = [i for i in among if prices[i] == low]
+        return level[int(u * len(level))]
+
+    for t in range(steps):
+        u_wild, u_noise, u_side, u_informed = luck[t]
+        z_price, z_est = noise[t]
+        if bursts:
+            wild = (u_wild >= 1 / 50) if wild else (u_wild < 1 / 200)
+            step_vol = 0.4 if wild else 0.1
+        else:
+            step_vol = vol
+        true += step_vol * z_price
+        s, lean = zip(*[quote(t, i, inv[i]) for i in bots]) if quote else (spreads, [skew] * n)
+        bid = [est - lean[i] * inv[i] - s[i] / 2 for i in bots]
+        ask = [est - lean[i] * inv[i] + s[i] / 2 for i in bots]
+        neg_bid = [-b for b in bid]                      # so the best bid is the lowest too
+        fills = []                                       # +1 the bot bought, -1 it sold
+
+        def trade(i, side):
+            price = bid[i] if side > 0 else ask[i]
+            cash[i] -= side * price; inv[i] += side
+            fills.append((i, side, price))
+
+        side = -1 if u_side < 0.5 else 1                 # -1: they buy from us, +1: they sell to us
+        willing = [i for i in bots if u_noise < noise_prob * np.exp(-s[i] / sensitivity)]
+        if willing:
+            trade(best(ask if side < 0 else neg_bid, willing, coin[t][0]), side)
+
+        p_inf = informed_wild if (wild and informed_wild is not None) else informed_prob
+        if u_informed < p_inf:
+            buys = [i for i in bots if true > ask[i]]
+            sells = [i for i in bots if true < bid[i]]
+            hit = [(i, -1) for i in buys] + [(i, 1) for i in sells]
+            if hit and not sweep:                        # only the best wrong price
+                hit = [(best(ask, buys, coin[t][1]), -1)] if buys else [(best(neg_bid, sells, coin[t][1]), 1)]
+            for i, way in hit:
+                trade(i, way)
+            if hit:
+                est += 0.5 * (true - est)
+        est += 0.05 * (true - est) + 0.05 * z_est
+        if watch:
+            watch(t, est, fills)
+        pnl.append([cash[i] + inv[i] * true for i in bots]); invs.append(list(inv))
+    return np.array(pnl), np.array(invs)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=3000)

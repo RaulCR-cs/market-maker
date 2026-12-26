@@ -17,7 +17,7 @@ That writes `out/pnl.png`: profit and inventory for 3 strategies.
 
 To try quoting yourself, run `python play.py`. You set the spread, and how hard to sell off what you're holding, through a 20 round day, then see how you did against my 0.6 bot on the exact same day.
 
-Or [play it in your browser](https://raulcr-cs.github.io/market-maker/). Nothing to install.
+Or [play it in your browser](https://raulcr-cs.github.io/market-maker/). Nothing to install. You can also put the bot in your market there, where it fights you for the same trades.
 
 - `python -m experiments.strategies` runs 7 strategies over the same 200 simulated days (`out/strategies.png`).
 - `python -m experiments.spreads` compares six spreads over 10,000 days.
@@ -29,6 +29,7 @@ Or [play it in your browser](https://raulcr-cs.github.io/market-maker/). Nothing
 - `python -m experiments.learn` lets the bot learn that charge by itself while it trades.
 - `python -m experiments.feedback` checks if that charge pushes itself up.
 - `python -m experiments.learn_spread` lets the bot tune its spread too.
+- `python -m experiments.rival` puts two or more bots in one market.
 - `python -m experiments.seed_blocks` checks how much a 150 day result moves from one block of days to the next.
 - `python readme_numbers.py` prints every result quoted on this page, worked out from the saved files. The tests fail if one stops matching.
 - The `chart_*.py` scripts redraw the charts from the saved results (needs Playwright).
@@ -79,6 +80,15 @@ Does the charge feed on itself? Yes. Charging makes the spread wider, so fewer r
 
 Can it tune the spread too? Sort of. The best fixed spread is about 0.7 or 0.8, not 0.6, though anything from 0.6 to 0.8 is within about 3 a day of it. Taking small steps, bots that started at 0.3 and at 1.0 both ended up around 0.7 or 0.8. They never stop testing and drifting though, so they made 2 to 4 a day less than leaving it at 0.6. Tuning the spread and the charge together was worse, 7 to 11 a day less.
 
+Then I put a second market maker in the same market, where each trader takes whichever price is better. Say your rival quotes 0.75. Quoting 0.75 too earns you about 23 a day, and quoting 0.6 earns about 45. So you undercut them, they undercut you back, and it goes on down to 0.3. There's almost nothing left to earn there, so jumping back up to 1.0 comes out about even. At 1.0 you only trade once the tight bot is holding so much that it has moved its price out of your way, about 10 trades a day against its 762. In all 4 markets I tried, no spread was the best answer to itself.
+
+Then I let the bots learn their spreads with the same wider and tighter test as before. A bot alone settled around 0.72 and made about 40 a day. Two of them ended up around 0.40 and made about 2.5 a day each, so they never learned to keep their spreads wide together. With 3 or 4 bots they lost money, and so did 2 in the market with more informed traders:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/rival-dark.png">
+  <img alt="The best spread to quote against each rival spread, and the spreads learned over 200 days by a bot alone and by two bots against each other" src="assets/rival.png" width="700">
+</picture>
+
 ## Project layout
 ```
 sim.py              the market and the bot: price, traders, quoting rules
@@ -94,3 +104,8 @@ assets/             banner and charts
 FINDINGS.md         what each experiment found, in order
 ```
 Everything else an experiment writes goes to out/, which isn't committed.
+
+## Next steps
+- [x] Put a second market maker in the same market.
+- [ ] Let the learning bots see the rival's last spread, and check if they learn to keep prices high together.
+- [ ] Let rivals set their own skew, since the wide bot only trades when the tight one skews out of the way.

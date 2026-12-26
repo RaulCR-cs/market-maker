@@ -192,3 +192,43 @@ Then the learners. Small steps only. Spread at day 200, with profit per day agai
 - With small steps it gets into that range from either side. Bots still end up apart from each other, because they never stop testing.
 - All of them made less than just leaving it at 0.6. With steps 2.5 times bigger they wandered more and lost about 8 to 11 a day.
 - Tuning both is worst. The spread drops to about 0.5 and the charge makes up for it, and testing two things costs more.
+
+## A second market maker (Dec 26, 2026)
+
+Two or more bots now quote around the same price guess in the same market. A random trader takes the best price on offer, and the informed trader takes the price that's most wrong. All bots skew at 0.05. With one bot it matches the old simulation exactly. Script: `experiments/rival.py`.
+
+For each rival spread I found the spread that earned the most on 1,000 tuning days, then checked it on 1,000 new ones. Steady market, profit per day on the new days:
+
+| rival quotes | if I copy them | my best answer | what it earns |
+|---|---|---|---|
+| 0.3 | 0.9 | 1.0 | 1.2 |
+| 0.4 | 10.7 | 0.35 | 19.4 |
+| 0.6 | 21.2 | 0.5 | 37.1 |
+| 0.75 | 22.8 | 0.6 | 44.7 |
+| 1.0 | 21.6 | 0.75 | 47.1 |
+
+If two bots take turns giving their best answer, starting at 0.7, this is what they quote:
+
+| market | spreads, one move at a time |
+|---|---|
+| steady | 0.7, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 1.0, 0.75, 0.6 |
+| calm and wild | 0.7, 0.55, 0.45, 0.4, 0.35, 0.3, 0.25, 1.2, 0.7 |
+| wild brings informed | 0.7, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 1.2, 0.75, 0.6 |
+| steady, informed takes every wrong price | 0.7, 0.55, 0.45, 0.4, 0.35, 1.2, 0.75, 0.6, 0.45 |
+
+Then the learners, with the same wider and tighter test as above, started at 0.3 and at 1.2. 25 runs of 200 days each. Spread and profit per bot per day over days 101 to 200, averaged over the two starts:
+
+| bots in the market | steady | calm and wild | wild brings informed |
+|---|---|---|---|
+| 1 | 0.72 (40) | 0.64 (47) | 0.66 (37) |
+| 2 | 0.40 (2.5) | 0.33 (2.9) | 0.35 (-4.2) |
+| 3 | 0.45 (-1.7) | 0.32 (-3.8) | 0.35 (-8.0) |
+| 4 | 0.55 (-1.8) | 0.39 (-4.0) | 0.41 (-7.5) |
+
+- No spread on the grid is the best answer to itself, in any of the 4 markets, so there's nowhere for two bots to settle.
+- On the new days the best answer beat copying at every rival spread from 0.35 up, in all 4. Below that the gap is often within noise, because neither choice earns much.
+- A bot at 1.0 next to one at 0.3 gets about 10 trades a day, against 762 for the tight one. All of those came when the tight bot was holding 7 or more units and had skewed its price past the wide one.
+- The learners don't hold their spreads up together. Two bots that both start at 1.2 are down to about 0.40 by day 40.
+- From the formula (not measured here), a step has a random trade 12% of the time at a 0.7 spread and 22% at 0.4, so random traders get a better deal when the bots fight.
+
+Caveats: the grid stops at 1.2, so the jumps to 1.2 might go further with more choices. The learners judge each trade by their own price guess 20 steps later, which misses some of what the informed trader takes, and they pay for never stopping their tests. It's a toy market, and I picked the settings by feel.

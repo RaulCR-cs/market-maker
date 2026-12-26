@@ -80,6 +80,7 @@ def quotes():
         f"It only paid at the 1.0 spread with wild stretches ({wild_long['1.0 adaptive']['diff']:+.1f} a day,",
         f"the charge is worth {max(worth):.1f} a day at most",
         *new_quotes(),
+        *rival_quotes(),
     ]
 
 
@@ -104,6 +105,43 @@ def new_quotes():
         "The best fixed spread is about 0.7 or 0.8",
         f"made {span([-r['late_vs_fixed_06'] for r in small_steps(False)])} a day less than leaving it at 0.6",
         f"{span([-r['late_vs_fixed_06'] for r in both_ways(True)])} a day less",
+    ]
+
+
+def learned(market, bots, key):
+    """a learner number averaged over the two starting spreads"""
+    runs = load("rival")["learners"]
+    return mean([runs[f"{market} | bots {bots} | start {s}"][key] for s in (0.3, 1.2)])
+
+
+def rival_quotes():
+    rival = load("rival")
+    t, aside = rival["test"]["steady"]["0.75"], rival["step_aside"]
+    return [
+        f"Quoting 0.75 too earns you about {t['copy']:.0f} a day, and quoting {t['reply']:g} earns about {t['profit']:.0f}.",
+        f"about {aside['wide_fills']:.0f} trades a day against its {aside['tight_fills']:.0f}",
+        f"A bot alone settled around {learned('steady', 1, 's_late'):.2f} and made about "
+        f"{learned('steady', 1, 'profit_late'):.0f} a day.",
+        f"ended up around {learned('steady', 2, 's_late'):.2f} and made about "
+        f"{learned('steady', 2, 'profit_late'):.1f} a day each",
+    ]
+
+
+def rival_claims():
+    rival = load("rival")
+    markets, test = rival["markets"], rival["test"]
+    war = markets["steady"]["price_war"]
+    edge = test["steady"]["0.3"]
+    return [
+        ("no spread was the best answer to itself",
+         all(reply != spread for m in markets.values() for spread, reply in zip(rival["grid"], m["best_reply"]))),
+        ("the undercutting goes down to 0.3, then jumps to 1.0", war[war.index(0.3) + 1] == 1.0),
+        ("at 0.3, jumping back up comes out about even", abs(edge["gain"]) < 2 * edge["se"]),
+        ("the best answer beat copying at every rival spread from 0.35 up",
+         all(v["gain"] > 2 * v["se"] for m in test.values() for s, v in m.items() if float(s) >= 0.35)),
+        ("3 or 4 bots lost money, and so did 2 with more informed traders",
+         all(learned(m, n, "profit_late") < 0 for m in ("steady", "calm and wild", "wild brings informed traders")
+             for n in (3, 4)) and learned("wild brings informed traders", 2, "profit_late") < 0),
     ]
 
 
@@ -142,6 +180,7 @@ def claims():
              for f in load("learn_spread")["fixed"].values())),
         ("small steps got bots from both 0.3 and 1.0 to about 0.7 or 0.8",
          all(0.65 <= r["s_end"] <= 0.85 for r in small_steps(False))),
+        *rival_claims(),
     ]
 
 

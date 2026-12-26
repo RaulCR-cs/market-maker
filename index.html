@@ -19,6 +19,10 @@ label{display:grid;grid-template-columns:64px 1fr 44px;gap:12px;align-items:cent
 input[type=range]{width:100%;accent-color:var(--wine);height:28px}
 output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+fieldset{border:0;padding:0;margin:0 0 14px;display:flex;gap:6px 18px;flex-wrap:wrap}
+legend{padding:0;margin-bottom:4px;font-weight:600}
+fieldset label{display:flex;gap:7px;align-items:center;margin:0;cursor:pointer}
+fieldset input{accent-color:var(--wine);width:17px;height:17px;margin:0}
 button{font:600 16px "Segoe UI",system-ui,sans-serif;padding:11px 20px;border-radius:999px;border:1.5px solid var(--wine);background:var(--wine);color:#fff;cursor:pointer}
 button.quiet{background:transparent;color:var(--wine)}
 button:disabled{opacity:.55;cursor:default}
@@ -39,6 +43,12 @@ a{color:var(--wine)}
 <p><strong>Spread</strong> is the gap between your two prices. <strong>Skew</strong> moves both of them to get rid of what you're holding.</p>
 
 <div class="play">
+  <fieldset>
+    <legend>Where does the bot trade?</legend>
+    <label><input type="radio" name="market" value="own" checked> On its own copy of the day</label>
+    <label><input type="radio" name="market" value="shared"> In your market, fighting you for trades</label>
+  </fieldset>
+  <p id="rule" hidden>Traders take the better price. Each round the bot quotes the spread that did best in my tests against the one you used the round before. Its prices are the gold marks.</p>
   <svg id="quotes" height="96" role="img" aria-label="Your buy and sell prices around your price guess"></svg>
   <label>Spread <input id="spread" type="range" min="0" max="2" step="0.05" value="0.2"><output id="spreadOut"></output></label>
   <label>Skew <input id="skew" type="range" min="0" max="0.2" step="0.01" value="0"><output id="skewOut"></output></label>
@@ -49,7 +59,7 @@ a{color:var(--wine)}
 </div>
 
 <p id="status" role="status">This takes a few seconds the first time.</p>
-<div id="key"><span>You</span><span>The bot (spread 0.6, skew 0.05)</span></div>
+<div id="key"><span>You</span><span id="botName">The bot (spread 0.6, skew 0.05)</span></div>
 <svg id="chart" height="240" role="img" aria-label="Your profit and the bot's profit through the day"></svg>
 <p id="tip"></p>
 <p><span id="day"></span> The page runs the same Python as the <a href="https://github.com/RaulCR-cs/market-maker">code on GitHub</a>.</p>
@@ -60,6 +70,7 @@ a{color:var(--wine)}
 const $ = id => document.getElementById(id);
 const ROUNDS = 20, POINTS = 301;
 let py, seed, choices = [], state = {you: [], bot: [], holding: 0};
+const shared = () => document.querySelector("[name=market]:checked").value === "shared";
 
 const el = (name, attrs, text) => {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -86,6 +97,10 @@ function drawQuotes() {
     el("rect", {x: x(sell) - 3, y: 34, width: 6, height: 36, rx: 3, fill: "var(--ink)"}),
     el("text", {x: Math.min(x(buy) + 4, x(mid) - 5), y: 24, "text-anchor": "end", fill: "var(--ink)"}, "buy " + money(buy)),
     el("text", {x: Math.max(x(sell) - 4, x(mid) + 5), y: 24, fill: "var(--ink)"}, "sell " + money(sell)));
+  if (!shared() || state.bot_spread === undefined) return;
+  const theirs = -0.05 * state.bot_holding;
+  for (const price of [theirs - state.bot_spread / 2, theirs + state.bot_spread / 2])
+    svg.append(el("rect", {x: x(price) - 2, y: 39, width: 4, height: 26, rx: 2, fill: "var(--gold)"}));
 }
 
 // the names at the end of the two lines, the higher finish on top, or one name if they end level
@@ -139,7 +154,8 @@ function hover(event) {
 
 function ask() {
   py.globals.set("picked", JSON.stringify(choices));
-  state = JSON.parse(py.runPython(`json.dumps(web.turn(json.loads(picked), ${seed}))`));
+  const market = shared() ? "True" : "False";
+  state = JSON.parse(py.runPython(`json.dumps(web.turn(json.loads(picked), ${seed}, shared=${market}))`));
   if (state.done) {
     const you = state.profit, bot = state.bot_profit;
     const who = you > bot ? "You win." : bot > you ? "The bot wins." : "A tie.";
@@ -147,7 +163,8 @@ function ask() {
     $("go").textContent = "Play a new day";
   } else {
     const holding = state.holding > 0 ? "+" + state.holding : state.holding;
-    $("status").textContent = `Round ${state.round} of ${ROUNDS}. Profit about ${money(state.profit)}, holding ${holding}.`;
+    const rival = shared() ? ` The bot is quoting a ${state.bot_spread.toFixed(2)} spread.` : "";
+    $("status").textContent = `Round ${state.round} of ${ROUNDS}. Profit about ${money(state.profit)}, holding ${holding}.${rival}`;
     $("go").textContent = "Play round " + state.round;
   }
   $("again").hidden = !choices.length;
@@ -158,6 +175,8 @@ function ask() {
 function newDay(number) {
   seed = number || 1 + Math.floor(Math.random() * 9999);
   choices = [];
+  $("rule").hidden = !shared();
+  $("botName").textContent = shared() ? "The bot (answers your last spread)" : "The bot (spread 0.6, skew 0.05)";
   $("day").textContent = `This is day ${seed}.`;
   $("tip").textContent = "";
   ask();
@@ -170,6 +189,8 @@ $("go").onclick = () => {
   ask();
 };
 $("again").onclick = () => newDay(seed);
+for (const radio of document.querySelectorAll("[name=market]"))
+  radio.onchange = () => { if (py && !$("go").disabled) newDay(seed); };
 $("chart").onpointermove = hover;
 addEventListener("resize", () => { drawQuotes(); drawChart(); });
 drawQuotes();
@@ -185,7 +206,9 @@ drawQuotes();
     }
     py.runPython("import json, sys\nsys.path.insert(0, '.')\nimport web");
     $("go").disabled = false;
-    newDay(Math.abs(parseInt(new URLSearchParams(location.search).get("day"))) || 0);
+    const asked = new URLSearchParams(location.search);
+    if (asked.get("market") === "shared") document.querySelector("[value=shared]").checked = true;
+    newDay(Math.abs(parseInt(asked.get("day"))) || 0);
   } catch (error) {
     console.error(error);
     $("go").textContent = "Couldn't load";

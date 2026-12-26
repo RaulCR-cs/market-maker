@@ -5,8 +5,9 @@ import unittest
 from pathlib import Path
 
 import play
+import readme_numbers
 import web
-from sim import run
+from sim import duel, run
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -37,6 +38,28 @@ class Web(unittest.TestCase):
     def test_the_lines_grow_a_round_at_a_time(self):
         got = web.turn([[0.2, 0.0]] * 3, seed=5)
         self.assertEqual((len(got["you"]), len(got["bot"])), (45, 45))
+
+    def test_in_one_market_the_bot_answers_your_last_spread(self):
+        self.assertEqual(web.turn([], 5, shared=True)["bot_spread"], web.OPEN)
+        self.assertEqual(web.turn([[0.6, 0.05]], 5, shared=True)["bot_spread"], web.REPLY[0.6])
+        self.assertEqual(web.turn([[0.6, 0.05], [0.05, 0.0]], 5, shared=True)["bot_spread"], web.REPLY[0.2])
+
+    def test_the_bot_table_matches_the_saved_results(self):
+        saved = readme_numbers.load("rival")
+        best = saved["markets"]["steady"]["best_reply"]
+        self.assertEqual(web.REPLY, dict(zip(saved["grid"], best)))
+
+    def test_one_market_game_matches_the_market(self):
+        choices = [[0.4, 0.02]] * 20
+        got = web.turn(choices, 5, shared=True)
+        theirs = [web.OPEN] + [web.reply(0.4)] * 19
+        pnl, inv = duel(play.STEPS, (0.0, 0.0), 5,
+                        quote=lambda t, i, held: tuple(choices[0]) if i == 0 else (theirs[t // 150], 0.05))
+        self.assertEqual((got["profit"], got["bot_profit"]), (pnl[-1, 0], pnl[-1, 1]))
+        self.assertEqual((len(got["you"]), len(got["bot"])), (301, 301))
+        half = web.turn(choices[:7], 5, shared=True)
+        self.assertEqual(half["you"], got["you"][:105])
+        self.assertEqual(half["holding"], inv[7 * 150 - 1, 0])
 
     def test_the_sim_loads_without_the_chart_library(self):
         code = "import sys; sys.modules['matplotlib'] = None; import web; print(web.turn([], 1)['round'])"
