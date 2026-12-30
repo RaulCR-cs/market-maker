@@ -7,7 +7,6 @@ tracks cash, inventory and profit (marked at the true price).
   python sim.py                      # compare 3 strategies, saves out/pnl.png
   python sim.py --steps 5000 --seed 7
 """
-import argparse, os
 import numpy as np
 
 def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, sensitivity=0.5,
@@ -28,13 +27,15 @@ def run(steps, spread, skew, seed, informed_prob=0.15, noise_prob=0.5, vol=0.2, 
     as_extra: added to the avellaneda stoikov spread.
     markout > 0: check each fill markout steps later, add markout_c * 2 * avg cost per fill to the spread.
     learn=True: a/b test markout_c during the day and nudge it toward whichever side made more.
-        needs markout <= 2 * learn_block.
     learn_spread=True: the same test on the spread. with learn=True too, they take turns.
+        both learners need markout between 1 and 2 * learn_block, or they have nothing to score.
     quote(t, inv, profit) returns (spread, skew) for that step instead. profit is marked at our estimate.
     trace=True also returns spread, true price, estimate and wild flag per step.
 
     the day's luck is drawn up front, the same amount every step, so one seed gives the same price
     path and the same traders walking past whatever the bot quotes."""
+    if (learn or learn_spread) and not 0 < markout <= 2 * learn_block:
+        raise ValueError(f"learning needs markout between 1 and {2 * learn_block}, not {markout}")
     luck = np.random.default_rng([seed, 0]).random((steps, 4)).tolist()
     noise = np.random.default_rng([seed, 1]).standard_normal((steps, 2)).tolist()
     true = 100.0; est = 100.0; cash = 0.0; inv = 0; wide_left = 0; wild = False
@@ -189,6 +190,7 @@ def duel(steps, spreads, seed, skew=0.05, informed_prob=0.15, noise_prob=0.5, vo
     return np.array(pnl), np.array(invs)
 
 def main():
+    import argparse, os
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=3000)
     ap.add_argument("--seed", type=int, default=1)

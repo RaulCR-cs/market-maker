@@ -97,6 +97,14 @@ class Sim(unittest.TestCase):
             up += (d > 0).sum(); down += (d < 0).sum()
         self.assertGreater(up / (up + down), 0.53)
 
+    def test_learning_needs_fills_to_check(self):
+        # the learners score their fills markout steps later, so without it nothing ever moves
+        for kw in ({"learn": True}, {"learn_spread": True}):
+            for markout in (0, -5, 101):
+                with self.subTest(markout=markout, **kw):
+                    with self.assertRaises(ValueError):
+                        run(200, 0.6, 0.05, 1, markout=markout, **kw)
+
 
 if __name__ == "__main__":
     unittest.main()
