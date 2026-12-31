@@ -44,7 +44,10 @@ def turn(choices, seed, shared=False):
     try:
         end = float(run(STEPS, *BOT, seed, quote=quote)[0][-1])
     except Waiting:
-        return {"done": False, **stop, "you": path[::10], "bot": bot_path[:len(path):10]}
+        # one point every 10 steps, and one for where the day stands now, which is the profit shown
+        now = len(path)
+        you = path[::10] + [stop["profit"]] if now else []
+        return {"done": False, **stop, "you": you, "bot": bot_path[:now + 1:10] if now else []}
     return {"done": True, "round": ROUNDS, "profit": end, "bot_profit": bot_end,
             "you": path[::10] + [end], "bot": bot_path[::10] + [bot_end]}
 
@@ -72,7 +75,8 @@ def shared_turn(choices, seed):
         end = duel(STEPS, (0.0, 0.0), seed, quote=quote, watch=watch)[0][-1]
     except Waiting:
         t = len(choices) * PER_ROUND
-        return {"done": False, **stop, "you": paths[0][:t:10], "bot": paths[1][:t:10]}
+        return {"done": False, **stop, "you": paths[0][:t + 1:10] if t else [],
+                "bot": paths[1][:t + 1:10] if t else []}
     you, bot = float(end[0]), float(end[1])
     return {"done": True, "round": ROUNDS, "profit": you, "bot_profit": bot,
             "you": paths[0][:STEPS:10] + [you], "bot": paths[1][:STEPS:10] + [bot]}

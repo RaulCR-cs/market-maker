@@ -35,9 +35,19 @@ class Web(unittest.TestCase):
         page = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn(f"POINTS = {len(got['you'])};", page)
 
+    def test_the_chart_keeps_up_with_the_profit_shown(self):
+        for shared in (False, True):
+            done = web.turn([[0.2, 0.0]] * 20, seed=4, shared=shared)
+            for n in (1, 3, 19):
+                got = web.turn([[0.2, 0.0]] * n, seed=4, shared=shared)
+                self.assertEqual(got["you"][-1], got["profit"], (shared, n))
+                # the same points as the finished day, so both lines stop at this round
+                self.assertEqual(got["you"], done["you"][:n * 15 + 1], (shared, n))
+                self.assertEqual(got["bot"], done["bot"][:n * 15 + 1], (shared, n))
+
     def test_the_lines_grow_a_round_at_a_time(self):
         got = web.turn([[0.2, 0.0]] * 3, seed=5)
-        self.assertEqual((len(got["you"]), len(got["bot"])), (45, 45))
+        self.assertEqual((len(got["you"]), len(got["bot"])), (46, 46))
 
     def test_in_one_market_the_bot_answers_your_last_spread(self):
         self.assertEqual(web.turn([], 5, shared=True)["bot_spread"], web.OPEN)
@@ -58,7 +68,7 @@ class Web(unittest.TestCase):
         self.assertEqual((got["profit"], got["bot_profit"]), (pnl[-1, 0], pnl[-1, 1]))
         self.assertEqual((len(got["you"]), len(got["bot"])), (301, 301))
         half = web.turn(choices[:7], 5, shared=True)
-        self.assertEqual(half["you"], got["you"][:105])
+        self.assertEqual(half["you"], got["you"][:106])
         self.assertEqual(half["holding"], inv[7 * 150 - 1, 0])
 
     def test_the_sim_loads_without_the_chart_library(self):
